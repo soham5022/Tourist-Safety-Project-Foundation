@@ -11,7 +11,8 @@ import {
   Building2, 
   FileCheck, 
   Radio, 
-  Home,
+  Info,
+  Layers,
   type LucideIcon
 } from 'lucide-react';
 
@@ -38,7 +39,6 @@ export const AuthoritySidebar: React.FC<AuthoritySidebarProps> = ({ isOpen, onCl
   const { alerts, userRole, stats } = useApp();
 
   const activeAlertCount = alerts.filter(a => a.status === 'active').length;
-
   const isOfficer = userRole === 'area_officer';
 
   const officerNavSections: NavSection[] = [
@@ -62,7 +62,7 @@ export const AuthoritySidebar: React.FC<AuthoritySidebarProps> = ({ isOpen, onCl
     {
       title: 'NAVIGATION',
       items: [
-        { name: 'System Overview', href: '/', icon: Home },
+        { name: 'System Overview', href: '/overview', icon: Info },
         { name: 'Switch Role / Sign In', href: '/login', icon: Building2 },
       ],
     },
@@ -85,12 +85,13 @@ export const AuthoritySidebar: React.FC<AuthoritySidebarProps> = ({ isOpen, onCl
           badgeColor: 'bg-rose-600 text-white' 
         },
         { name: 'Tamper-Proof Audit', href: '/admin/audit', icon: FileCheck },
+        { name: 'Prototype Demo Mode', href: '/admin#demo-controls', icon: Layers },
       ],
     },
     {
       title: 'NAVIGATION',
       items: [
-        { name: 'System Overview', href: '/', icon: Home },
+        { name: 'System Overview', href: '/overview', icon: Info },
         { name: 'Switch Role / Sign In', href: '/login', icon: Building2 },
       ],
     },
@@ -138,7 +139,7 @@ export const AuthoritySidebar: React.FC<AuthoritySidebarProps> = ({ isOpen, onCl
               <nav className="space-y-0.5">
                 {section.items.map((item) => (
                   <NavLink
-                    key={item.href}
+                    key={item.name}
                     to={item.href}
                     onClick={onClose}
                     className={({ isActive }) =>
@@ -174,8 +175,8 @@ export const AuthoritySidebar: React.FC<AuthoritySidebarProps> = ({ isOpen, onCl
 
         {/* Footer State Strip */}
         <div className="p-3 border-t border-slate-800 bg-slate-950/40 text-[10px] text-slate-400 font-mono flex items-center justify-between">
-          <span>Incident Relay: Active</span>
-          <span className="text-emerald-400 font-bold">● Connected</span>
+          <span>Command Grid: NER-SEOC</span>
+          <span className="text-emerald-400 font-bold">● Active</span>
         </div>
       </aside>
     </>

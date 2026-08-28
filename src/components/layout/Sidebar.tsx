@@ -7,11 +7,11 @@ import {
   Users, 
   AlertTriangle, 
   QrCode, 
-  Home, 
   FileText, 
   ShieldAlert, 
   Compass, 
-  Building2, 
+  Building2,
+  Info,
   type LucideIcon
 } from 'lucide-react';
 
@@ -41,7 +41,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
 
   const touristNavItems: NavItem[] = [
     { name: 'Dashboard', href: '/tourist', icon: UserCheck },
-    { name: 'Digital ID Card', href: '/id', icon: QrCode },
+    { name: 'Digital ID Pass', href: '/id', icon: QrCode },
     { name: 'My Group', href: '/group', icon: Users, badge: currentGroup.id },
     { name: 'Trip Itinerary', href: '/trip', icon: FileText },
     { 
@@ -94,7 +94,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
     {
       title: 'SYSTEM NAVIGATION',
       items: [
-        { name: 'System Overview', href: '/', icon: Home },
+        { name: 'System Overview', href: '/overview', icon: Info },
         { name: 'Sign In / Switch Role', href: '/login', icon: Building2 },
       ],
     },

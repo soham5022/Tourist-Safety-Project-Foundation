@@ -38,7 +38,7 @@ export const LandingPage: React.FC = () => {
         </div>
 
         <p className="text-xs text-slate-600 leading-relaxed max-w-3xl">
-          Unified tourist safety monitoring, group-first proximity tracking, and emergency incident coordination platform deployed for North-East India. Continues recording during cellular outages and automatically routes emergency distress to area police posts and regional response centers.
+          Unified tourist safety monitoring, group-first proximity tracking, and emergency incident coordination platform prototype designed for North-East India. Continues recording during cellular outages and creates and routes emergency incidents to the assigned response workflow.
         </p>
 
         {/* Operational Portals Grid */}
@@ -137,15 +137,15 @@ export const LandingPage: React.FC = () => {
             <span>Group Guardian Protocol</span>
           </div>
           <p className="text-slate-600 leading-relaxed">
-            When all 5 group members lose connectivity, system freezes last known positions, routes to nearest help desk, and initiates a 10-minute recovery window.
+            When all 5 group members lose connectivity, system preserves last known positions, routes to nearest help desk, and initiates a 10-minute recovery window.
           </p>
         </div>
       </div>
 
       {/* Institutional Metadata Strip */}
       <div className="p-3 bg-slate-100 border border-slate-300 rounded text-[11px] text-slate-600 flex flex-col sm:flex-row sm:items-center justify-between gap-2 font-mono">
-        <span>ASTRA NER Grid Prototype • Deployment Target: Meghalaya & North-East Tourism Corridors</span>
-        <span>Version: 1.0.4-PROD</span>
+        <span>ASTRA NER Grid Prototype • Evaluation Target: Meghalaya & North-East Tourism Corridors</span>
+        <span>SIH26002 • Prototype v1.0</span>
       </div>
     </div>
   );

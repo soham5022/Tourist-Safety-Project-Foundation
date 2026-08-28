@@ -1,11 +1,10 @@
 import React from 'react';
 import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
-import { AppProvider } from './context/AppContext';
+import { AppProvider, useApp } from './context/AppContext';
 import { AppLayout } from './components/layout/AppLayout';
 import { AuthorityLayout } from './components/layout/AuthorityLayout';
-import { DemoRoleSwitcher } from './components/common/DemoRoleSwitcher';
 
-// Tourist Page Imports (Phases 1 - 6)
+// Tourist Page Imports
 import { LandingPage } from './pages/LandingPage';
 import { LoginPage } from './pages/LoginPage';
 import { TouristDashboardPage } from './pages/TouristDashboardPage';
@@ -17,7 +16,7 @@ import { TripDetailsPage } from './pages/TripDetailsPage';
 import { AlertsPage } from './pages/AlertsPage';
 import { EmergencyPage } from './pages/EmergencyPage';
 
-// Multi-Role New Pages
+// Multi-Role Pages
 import { GroupLeadDashboardPage } from './pages/grouplead/GroupLeadDashboardPage';
 import { OfficerDashboardPage } from './pages/officer/OfficerDashboardPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
@@ -36,13 +35,19 @@ import { AuthorityAlertDetailPage } from './pages/authority/AuthorityAlertDetail
 import { AuthorityIncidentsPage } from './pages/authority/AuthorityIncidentsPage';
 import { AuthorityAuditPage } from './pages/authority/AuthorityAuditPage';
 
+const RootRedirect: React.FC = () => {
+  const { userRole } = useApp();
+  if (userRole === 'tourist') return <Navigate to="/tourist" replace />;
+  if (userRole === 'group_lead') return <Navigate to="/group-lead" replace />;
+  if (userRole === 'area_officer') return <Navigate to="/officer" replace />;
+  if (userRole === 'central_admin') return <Navigate to="/admin" replace />;
+  return <Navigate to="/tourist" replace />;
+};
+
 export const App: React.FC = () => {
   return (
     <AppProvider>
       <Router>
-        {/* Floating Multi-Role Switcher for Faculty & Judges */}
-        <DemoRoleSwitcher />
-
         <Routes>
           {/* Authority Standalone Login */}
           <Route path="/authority/login" element={<AuthorityLoginPage />} />
@@ -59,7 +64,7 @@ export const App: React.FC = () => {
             <Route path="/admin/audit" element={<AuthorityAuditPage />} />
           </Route>
 
-          {/* General Authority Command Center Shell (Phases 5-6 backwards compatibility) */}
+          {/* General Authority Command Center Shell */}
           <Route path="/authority" element={<AuthorityLayout />}>
             <Route index element={<AuthorityDashboardPage />} />
             <Route path="map" element={<AuthorityLiveMapPage />} />
@@ -75,7 +80,10 @@ export const App: React.FC = () => {
 
           {/* Tourist & Group Lead Application Shell */}
           <Route element={<AppLayout />}>
-            <Route path="/" element={<LandingPage />} />
+            {/* Root redirects immediately to active dashboard */}
+            <Route path="/" element={<RootRedirect />} />
+            {/* System Overview for evaluators / judges / presentation */}
+            <Route path="/overview" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
             <Route path="/tourist" element={<TouristDashboardPage />} />
             <Route path="/group-lead" element={<GroupLeadDashboardPage />} />

@@ -32,7 +32,7 @@ export const DigitalIdPage: React.FC = () => {
     <div className="space-y-4 max-w-5xl mx-auto pb-8">
       <PageHeader
         title="Smart Tourist Digital ID Pass"
-        subtitle="Official verifiable digital identity credential for tourist monitoring and checkpost verification."
+        subtitle="Prototype verifiable digital identity credential for tourist group monitoring and checkpost verification."
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Digital Tourist ID' },
@@ -91,7 +91,7 @@ export const DigitalIdPage: React.FC = () => {
                     SMART TOURIST SAFETY ID
                   </h3>
                   <p className="text-[10px] text-slate-400 font-mono">
-                    State Tourism Safety Grid • North-East Region
+                    State Tourism Safety Grid • North-East Region (Prototype)
                   </p>
                 </div>
               </div>
@@ -191,8 +191,8 @@ export const DigitalIdPage: React.FC = () => {
 
             {/* Pass Footer */}
             <div className="bg-slate-50 p-2.5 border-t border-slate-200 text-[10px] font-mono text-slate-500 flex items-center justify-between">
-              <span>Issuing Body: Meghalaya Tourism Cell</span>
-              <span className="text-emerald-700 font-bold">✓ Blockchain Verified</span>
+              <span>Issuing Body: Meghalaya Tourism Safety Cell (Prototype)</span>
+              <span className="text-emerald-700 font-bold">✓ Cryptographically Signed</span>
             </div>
           </div>
         </div>
@@ -201,7 +201,7 @@ export const DigitalIdPage: React.FC = () => {
         <div className="md:col-span-5 bg-white border border-slate-300 rounded p-4 space-y-3 shadow-xs text-xs">
           <div className="border-b border-slate-200 pb-2">
             <h4 className="font-bold text-slate-900 text-sm">Checkpost Verification QR</h4>
-            <p className="text-xs text-slate-500">Scan via police terminal for offline cryptographic verification</p>
+            <p className="text-xs text-slate-500">Scan via checkpost scanner for offline cryptographic verification</p>
           </div>
 
           <div className="p-4 bg-slate-50 border border-slate-200 rounded flex flex-col items-center justify-center space-y-2">
@@ -223,7 +223,7 @@ export const DigitalIdPage: React.FC = () => {
               <strong className="text-emerald-700">Offline Decodable</strong>
             </div>
             <div className="flex items-center justify-between">
-              <span>Jurisdiction:</span>
+              <span>Sector Post:</span>
               <strong className="text-slate-800">Shillong Sector Post</strong>
             </div>
           </div>

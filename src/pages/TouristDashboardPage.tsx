@@ -35,7 +35,6 @@ export const TouristDashboardPage: React.FC = () => {
   const navigate = useNavigate();
 
   const onlineMembersCount = groupMembers.filter(m => m.networkStatus !== 'offline').length;
-  const offlineMembersCount = groupMembers.length - onlineMembersCount;
 
   const handleOpenSosDialog = () => {
     if (isSosActive) {
@@ -56,13 +55,13 @@ export const TouristDashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-4 max-w-5xl mx-auto pb-8">
-      {/* Top Header Card */}
+      {/* Top Institutional Header Card */}
       <div className="bg-white border border-slate-300 rounded p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="space-y-0.5">
           <div className="flex items-center gap-2">
-            <span className="font-extrabold text-base text-slate-900">ASTRA TOURIST SAFETY</span>
+            <span className="font-extrabold text-base text-slate-900 tracking-tight">ASTRA TOURIST SAFETY</span>
             <span className="text-slate-400">|</span>
-            <span className="text-xs font-semibold text-slate-600">ID: {currentTourist.id}</span>
+            <span className="text-xs font-mono font-semibold text-slate-600">ID: {currentTourist.id}</span>
           </div>
           <p className="text-xs text-slate-500">
             User: <strong>{currentTourist.name}</strong> • Role: <strong>{currentTourist.role || 'MEMBER'}</strong> • Group: <strong>{currentGroup.id}</strong>
@@ -108,24 +107,29 @@ export const TouristDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* 4 Core Information Panels */}
+      {/* 4 Core Primary Information Panels */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
         {/* 1. MY SAFETY */}
-        <div className="bg-white border border-slate-300 rounded p-3.5 space-y-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
-            MY SAFETY SCORE
-          </span>
-          <div className="flex items-baseline gap-1">
-            <span className="text-2xl font-black text-slate-900 font-mono">
-              {currentTourist.safetyScore}
+        <div className="bg-white border border-slate-300 rounded p-3.5 space-y-2 flex flex-col justify-between">
+          <div>
+            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
+              MY SAFETY
             </span>
-            <span className="text-slate-400 font-semibold text-xs">/ 100</span>
-            <span className="ml-2">
-              <StatusBadge status={currentTourist.status} size="sm" />
-            </span>
+            <div className="flex items-baseline gap-1 mt-1">
+              <span className="text-2xl font-black text-slate-900 font-mono">
+                {currentTourist.safetyScore}
+              </span>
+              <span className="text-slate-400 font-semibold text-xs">/ 100</span>
+              <span className="ml-2">
+                <StatusBadge status={currentTourist.status} size="sm" />
+              </span>
+            </div>
+            <div className="text-[11px] text-slate-600 mt-1">
+              Status: <strong className="text-slate-900 uppercase font-mono">{currentTourist.status}</strong>
+            </div>
           </div>
           <div className="text-[11px] text-slate-600 border-t border-slate-100 pt-1.5">
-            Zone: <strong className="text-slate-900">{currentTourist.currentZoneName || 'Safe Zone Corridor'}</strong>
+            Current Zone: <strong className="text-slate-900">{currentTourist.currentZoneName || 'Safe Zone Corridor'}</strong>
           </div>
         </div>
 
@@ -133,41 +137,46 @@ export const TouristDashboardPage: React.FC = () => {
         <div className="bg-white border border-slate-300 rounded p-3.5 space-y-2 flex flex-col justify-between">
           <div>
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
-              MY TRAVEL GROUP
+              MY GROUP
             </span>
-            <div className="text-lg font-bold font-mono text-slate-900 mt-0.5">
+            <div className="text-lg font-bold font-mono text-slate-900 mt-1">
               {currentGroup.id}
             </div>
-            <div className="text-[11px] text-slate-600">
-              {groupMembers.length} Members ({onlineMembersCount} Online, {offlineMembersCount} Offline)
+            <div className="text-[11px] text-slate-600 mt-0.5">
+              Members: <strong>{groupMembers.length}</strong> • Online: <strong className={onlineMembersCount === groupMembers.length ? 'text-emerald-700' : 'text-amber-700'}>{onlineMembersCount}/{groupMembers.length}</strong>
             </div>
           </div>
           <Link
             to="/group"
             className="text-xs text-brand-700 hover:text-brand-900 font-bold flex items-center gap-1 border-t border-slate-100 pt-1.5"
           >
-            <span>View Group Radar →</span>
+            <span>[VIEW GROUP] →</span>
           </Link>
         </div>
 
         {/* 3. CURRENT LOCATION */}
-        <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1.5">
-          <div className="flex items-center justify-between">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500">
-              {isOffline ? 'LAST SYNCHRONIZED FIX' : 'LIVE GPS LOCATION'}
-            </span>
-            <span className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded ${
-              isRealGpsMode ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
-            }`}>
-              {isRealGpsMode ? 'REAL GPS' : 'SIMULATED'}
-            </span>
+        <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1.5 flex flex-col justify-between">
+          <div>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500">
+                {isOffline ? 'LAST SYNCHRONIZED LOCATION' : 'LIVE LOCATION'}
+              </span>
+              <span className={`text-[9px] font-mono font-bold px-1.5 py-0.2 rounded ${
+                isRealGpsMode ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-700'
+              }`}>
+                {isRealGpsMode ? 'REAL GPS' : '🧪 SIMULATED LOCATION'}
+              </span>
+            </div>
+            <div className="font-mono font-bold text-slate-900 text-[11px] mt-1">
+              Lat: {syncLoc.latitude.toFixed(6)}
+            </div>
+            <div className="font-mono font-bold text-slate-900 text-[11px]">
+              Lon: {syncLoc.longitude.toFixed(6)}
+            </div>
           </div>
-          <div className="font-mono font-bold text-slate-900 text-[11px]">
-            {syncLoc.latitude.toFixed(6)}, {syncLoc.longitude.toFixed(6)}
-          </div>
-          <div className="text-[10px] text-slate-500 flex items-center justify-between border-t border-slate-100 pt-1">
-            <span>Accuracy: {loc.accuracyMeters ? `${loc.accuracyMeters}m` : '6m'}</span>
-            <span>Rate: 10s</span>
+          <div className="text-[10px] text-slate-500 flex items-center justify-between border-t border-slate-100 pt-1 font-mono">
+            <span>Accuracy: {loc.accuracyMeters ? `${loc.accuracyMeters} m` : '8 m'}</span>
+            <span>{isOffline ? 'Last sync: 4 min ago' : 'Updated: 10s ago'}</span>
           </div>
         </div>
 
@@ -175,18 +184,18 @@ export const TouristDashboardPage: React.FC = () => {
         <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1.5 flex flex-col justify-between">
           <div>
             <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
-              CONNECTION & QUEUE
+              NETWORK STATE & QUEUE
             </span>
-            <div className="font-bold text-sm text-slate-900 mt-0.5 flex items-center gap-1.5">
+            <div className="font-bold text-xs text-slate-900 mt-1 flex items-center gap-1.5">
               <span className={`w-2 h-2 rounded-full ${isOffline ? 'bg-rose-500' : 'bg-emerald-500'}`} />
-              <span>{isOffline ? 'OFFLINE (LOCAL QUEUE)' : isSyncing ? 'SYNCING...' : 'ONLINE (CONNECTED)'}</span>
+              <span>{isOffline ? 'OFFLINE (LOCAL QUEUE)' : isSyncing ? '↻ SYNCING...' : '● ONLINE (CONNECTED)'}</span>
             </div>
-            <div className="text-[11px] text-slate-600">
+            <div className="text-[11px] text-slate-600 mt-0.5">
               Pending Sync: <strong>{offlineStats.pendingCount} events</strong>
             </div>
           </div>
           <div className="text-[10px] text-slate-400 font-mono border-t border-slate-100 pt-1">
-            BLE Mesh Active
+            BLE Mesh Active • 10s Heartbeat
           </div>
         </div>
       </div>
@@ -211,7 +220,7 @@ export const TouristDashboardPage: React.FC = () => {
         }}
       />
 
-      {/* Emergency Distress Action Bar */}
+      {/* ONE CLEAR EMERGENCY / SOS ACTION (Requirement 8 & 37) */}
       <div className="bg-rose-50 border border-rose-300 rounded p-4 flex flex-col sm:flex-row items-center justify-between gap-3 shadow-xs">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded bg-rose-600 text-white flex items-center justify-center font-bold shrink-0">
@@ -221,8 +230,8 @@ export const TouristDashboardPage: React.FC = () => {
             <h4 className="font-bold text-sm text-rose-950">Emergency Incident Assistance</h4>
             <p className="text-xs text-rose-800">
               {isOffline 
-                ? 'Device offline: Emergency alert will be stored locally and broadcast via peer mesh.'
-                : 'Directly routes real-time GPS telemetry to Shillong Sector Police & Emergency Medical Unit.'}
+                ? 'Device offline: Emergency record stored locally and queued for immediate mesh relay.'
+                : 'Creates and routes an emergency incident with current coordinates to the assigned response workflow.'}
             </p>
           </div>
         </div>
@@ -230,7 +239,7 @@ export const TouristDashboardPage: React.FC = () => {
         <button
           type="button"
           onClick={handleOpenSosDialog}
-          className={`px-5 py-2.5 rounded font-bold text-xs transition-colors cursor-pointer shrink-0 ${
+          className={`px-6 py-2.5 rounded font-bold text-xs transition-colors cursor-pointer shrink-0 ${
             isSosActive
               ? 'bg-slate-900 text-white'
               : 'bg-rose-700 hover:bg-rose-800 text-white shadow-xs'
@@ -250,12 +259,12 @@ export const TouristDashboardPage: React.FC = () => {
               </div>
               <div>
                 <h3 className="font-bold text-base text-slate-900">Broadcast Emergency Alert</h3>
-                <p className="text-xs text-slate-500">Official Police & Rescue Dispatch</p>
+                <p className="text-xs text-slate-500">Prototype Response Workflow</p>
               </div>
             </div>
 
             <p className="text-xs text-slate-700 leading-relaxed">
-              Confirm emergency broadcast? Your current coordinates (<strong>{loc.latitude.toFixed(6)}, {loc.longitude.toFixed(6)}</strong>) will be transmitted immediately to <strong>Inspector Ananya Singh</strong> (Shillong Sector Police Post) and regional dispatch units.
+              Confirm emergency broadcast? Your current coordinates (<strong>{loc.latitude.toFixed(6)}, {loc.longitude.toFixed(6)}</strong>) will be recorded and routed to <strong>Inspector Ananya Singh</strong> (Shillong Sector Post) and regional dispatch.
             </p>
 
             <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-200">

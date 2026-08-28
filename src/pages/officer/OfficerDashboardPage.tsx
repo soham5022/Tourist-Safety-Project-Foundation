@@ -14,8 +14,8 @@ export const OfficerDashboardPage: React.FC = () => {
     alerts, 
     resolveAlert, 
     groupGuardianIncident, 
-    responseCenters, 
-    currentGroup 
+    currentGroup,
+    groupSafetyEvaluation
   } = useApp();
   
   const [selectedAlert, setSelectedAlert] = useState<Alert | null>(alerts[0] || null);
@@ -23,6 +23,10 @@ export const OfficerDashboardPage: React.FC = () => {
 
   const shillongTourists = tourists.filter(t => t.tripId === 'NER-1024' || (t.lastKnownLocation.placeName || '').includes('Shillong'));
   const shillongAlerts = alerts.filter(a => a.status === 'active' && (a.groupId === 'NER-1024' || a.assignedArea === 'Shillong Sector'));
+
+  const connectivityAlerts = alerts.filter(a => a.type === 'offline_timeout' || a.type === 'group_connectivity_loss' || a.type === 'group_connectivity_sos' || a.type === 'member_separated');
+  const panicAlerts = alerts.filter(a => a.type === 'sos' || a.type === 'panic_offline' || a.type === 'group_emergency' || a.type === 'group_connectivity_sos');
+  const groupsAtRiskCount = groupSafetyEvaluation.groupStatus !== 'safe' || groupGuardianIncident ? 1 : 0;
 
   const leadMember = tourists.find(t => t.id === currentGroup.leaderId || t.role === 'GROUP_LEAD') || tourists[0];
   const leadLocation = leadMember.lastSynchronizedLocation || leadMember.lastKnownLocation;
@@ -43,7 +47,7 @@ export const OfficerDashboardPage: React.FC = () => {
         ...selectedAlert,
         authorityStatus: 'responding',
         respondingAt: new Date().toISOString(),
-        responderUnit: 'Shillong Police Patrol Unit #1',
+        responderUnit: 'Shillong Patrol Unit #1',
       });
     }
   };
@@ -81,7 +85,7 @@ export const OfficerDashboardPage: React.FC = () => {
             </span>
           </div>
           <p className="text-xs text-slate-500">
-            Assigned Officer: <strong>Inspector Ananya Singh</strong> (Badge #NER-POL-772) • State Police & Sector Command Post
+            Assigned Area: <strong>Shillong Sector</strong> • Officer on Duty: <strong>Inspector Ananya Singh</strong> (Badge #NER-POL-772)
           </p>
         </div>
 
@@ -123,50 +127,50 @@ export const OfficerDashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* 4 Summary Sector KPI Cards */}
+      {/* 4 Summary Operational Statistics (Requirement 22) */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
-        {/* 1. Active Incidents */}
+        {/* 1. ACTIVE INCIDENTS */}
         <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1">
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
-            ACTIVE SECTOR INCIDENTS
+            ACTIVE INCIDENTS
           </span>
           <div className="text-2xl font-black text-rose-700 font-mono">
             {shillongAlerts.length}
           </div>
-          <span className="text-[10px] text-slate-500 font-medium block">1 Panic SOS • 1 Geo-Fence</span>
+          <span className="text-[10px] text-slate-500 font-medium block">Shillong sector queue</span>
         </div>
 
-        {/* 2. Tracked Tourists */}
+        {/* 2. CONNECTIVITY ALERTS */}
         <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1">
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
-            TRACKED TOURISTS
+            CONNECTIVITY ALERTS
           </span>
-          <div className="text-2xl font-black text-slate-900 font-mono">
-            {shillongTourists.length}
+          <div className="text-2xl font-black text-amber-700 font-mono">
+            {connectivityAlerts.length}
           </div>
-          <span className="text-[10px] text-slate-500 block">10s Heartbeat Active</span>
+          <span className="text-[10px] text-slate-500 block">Mesh & timeout alerts</span>
         </div>
 
-        {/* 3. Groups in Sector */}
+        {/* 3. PANIC ALERTS */}
         <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1">
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
-            REGISTERED GROUPS
+            PANIC ALERTS
           </span>
-          <div className="text-2xl font-black text-slate-900 font-mono">
-            4
+          <div className="text-2xl font-black text-rose-700 font-mono">
+            {panicAlerts.length}
           </div>
-          <span className="text-[10px] text-emerald-700 font-semibold block">NER-1024 (5 Members)</span>
+          <span className="text-[10px] text-slate-500 font-medium block">Distress signals</span>
         </div>
 
-        {/* 4. Response Centers */}
+        {/* 4. GROUPS AT RISK */}
         <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1">
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
-            RESPONSE POSTS & HELP DESKS
+            GROUPS AT RISK
           </span>
           <div className="text-2xl font-black text-slate-900 font-mono">
-            {responseCenters.length}
+            {groupsAtRiskCount}
           </div>
-          <span className="text-[10px] text-slate-500 block">Shillong Police Post + SDRF</span>
+          <span className="text-[10px] text-slate-500 block">NER-1024 monitored</span>
         </div>
       </div>
 
@@ -179,12 +183,12 @@ export const OfficerDashboardPage: React.FC = () => {
         />
       </div>
 
-      {/* PRIORITY INCIDENTS TABLE & OPERATIONAL DISPATCH ROOM */}
+      {/* PRIORITY INCIDENTS TABLE & OPERATIONAL DISPATCH ROOM (Requirement 22) */}
       <div className="bg-white border border-slate-300 rounded p-4 space-y-3 shadow-xs">
         <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
           <div className="flex items-center gap-2">
             <ShieldAlert className="w-4 h-4 text-rose-600" />
-            <h3 className="font-bold text-sm text-slate-900">PRIORITY INCIDENTS QUEUE</h3>
+            <h3 className="font-bold text-sm text-slate-900">PRIORITY INCIDENTS</h3>
           </div>
           <span className="text-xs font-mono font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
             {shillongAlerts.length} Active in Sector
@@ -197,12 +201,11 @@ export const OfficerDashboardPage: React.FC = () => {
             <thead>
               <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-mono uppercase font-bold text-slate-600">
                 <th className="py-2 px-3">Time</th>
-                <th className="py-2 px-3">Type</th>
+                <th className="py-2 px-3">Incident</th>
                 <th className="py-2 px-3">Group</th>
-                <th className="py-2 px-3">Tourist / Target</th>
-                <th className="py-2 px-3">Coordinates</th>
-                <th className="py-2 px-3">Dispatch Status</th>
-                <th className="py-2 px-3 text-right">Operational Action</th>
+                <th className="py-2 px-3">Location (Lat, Lon)</th>
+                <th className="py-2 px-3">Status</th>
+                <th className="py-2 px-3 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -226,17 +229,12 @@ export const OfficerDashboardPage: React.FC = () => {
                       <span className={`text-[10px] font-mono font-bold uppercase px-1.5 py-0.2 rounded ${
                         isPanic ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-amber-100 text-amber-800 border border-amber-200'
                       }`}>
-                        {isPanic ? 'PANIC SOS' : al.type.replace(/_/g, ' ')}
+                        {isPanic ? 'PANIC' : al.type.replace(/_/g, ' ')}
                       </span>
                     </td>
 
                     <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
                       {al.groupId || 'NER-1024'}
-                    </td>
-
-                    <td className="py-2.5 px-3">
-                      <div className="font-bold text-slate-900">{al.touristName || 'Aarav Sharma'}</div>
-                      <span className="font-mono text-[10px] text-slate-500">{al.touristId || 'T-001'}</span>
                     </td>
 
                     <td className="py-2.5 px-3 font-mono text-[11px] text-slate-800">
@@ -245,7 +243,7 @@ export const OfficerDashboardPage: React.FC = () => {
 
                     <td className="py-2.5 px-3">
                       <span className="text-[10px] font-mono font-bold uppercase text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded">
-                        {al.authorityStatus || 'NEW'}
+                        {al.authorityStatus?.toUpperCase() || 'NEW'}
                       </span>
                     </td>
 
@@ -321,7 +319,7 @@ export const OfficerDashboardPage: React.FC = () => {
               type="text"
               value={actionNotes}
               onChange={(e) => setActionNotes(e.target.value)}
-              placeholder="Officer log notes (e.g. Unit #1 reached tourist coordinates at Ward Lake)..."
+              placeholder="Officer log notes (e.g. Unit reached tourist coordinates at Ward Lake)..."
               className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-brand-600"
             />
           </div>
