@@ -3,20 +3,29 @@ import { useApp } from '../../context/AppContext';
 import { SafetyMap } from '../../components/common/SafetyMap';
 import { 
   ShieldAlert, 
-  Users, 
-  UserCheck, 
-  AlertTriangle, 
-  Layers 
+  Clock, 
+  Radio
 } from 'lucide-react';
 import type { Alert } from '../../types';
 
 export const OfficerDashboardPage: React.FC = () => {
-  const { tourists, alerts, resolveAlert } = useApp();
+  const { 
+    tourists, 
+    alerts, 
+    resolveAlert, 
+    groupGuardianIncident, 
+    responseCenters, 
+    currentGroup 
+  } = useApp();
+  
   const [selectedAlert, setSelectedAlert] = useState<Alert | null>(alerts[0] || null);
   const [actionNotes, setActionNotes] = useState('');
 
   const shillongTourists = tourists.filter(t => t.tripId === 'NER-1024' || (t.lastKnownLocation.placeName || '').includes('Shillong'));
   const shillongAlerts = alerts.filter(a => a.status === 'active' && (a.groupId === 'NER-1024' || a.assignedArea === 'Shillong Sector'));
+
+  const leadMember = tourists.find(t => t.id === currentGroup.leaderId || t.role === 'GROUP_LEAD') || tourists[0];
+  const leadLocation = leadMember.lastSynchronizedLocation || leadMember.lastKnownLocation;
 
   const handleAcknowledge = (alertId: string) => {
     if (selectedAlert && selectedAlert.id === alertId) {
@@ -51,244 +60,272 @@ export const OfficerDashboardPage: React.FC = () => {
     }
   };
 
+  const formatTimer = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Officer Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+    <div className="space-y-4 max-w-6xl mx-auto pb-8">
+      {/* Officer Command Header */}
+      <div className="bg-white border border-slate-300 rounded p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2">
+            <h1 className="font-extrabold text-base text-slate-900 tracking-tight">
               AREA SAFETY COMMAND
             </h1>
-            <span className="text-xs font-mono font-bold bg-rose-600 text-white px-2.5 py-0.5 rounded-full">
+            <span className="text-slate-400">|</span>
+            <span className="text-xs font-mono font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
               SHILLONG SECTOR
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Assigned Officer: <strong>Inspector Ananya Singh</strong> (Badge #NER-POL-772) • State Police & SEOC Patrol
+          <p className="text-xs text-slate-500">
+            Assigned Officer: <strong>Inspector Ananya Singh</strong> (Badge #NER-POL-772) • State Police & Sector Command Post
           </p>
         </div>
 
         <div className="flex items-center gap-2">
-          <span className="flex items-center gap-1.5 text-xs text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-3 py-1.5 rounded-xl font-bold font-mono">
-            <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-            <span>PATROL ACTIVE (SECTOR-01)</span>
+          <span className="flex items-center gap-1.5 text-xs text-emerald-800 bg-emerald-50 border border-emerald-200 px-2.5 py-1 rounded font-bold font-mono">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" />
+            <span>SECTOR PATROL ACTIVE</span>
           </span>
         </div>
       </div>
 
+      {/* Group Guardian Incident Notification Banner */}
+      {groupGuardianIncident && (
+        <div className={`p-3.5 rounded border text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-xs ${
+          groupGuardianIncident.status === 'ESCALATED_SOS'
+            ? 'bg-rose-50 border-rose-400 text-rose-950'
+            : 'bg-amber-50 border-amber-400 text-amber-950'
+        }`}>
+          <div className="flex items-center gap-3">
+            <Radio className="w-5 h-5 text-rose-600 shrink-0 animate-pulse" />
+            <div className="space-y-0.5">
+              <div className="font-bold text-xs">
+                {groupGuardianIncident.status === 'ESCALATED_SOS'
+                  ? 'GROUP GUARDIAN TIMEOUT: AUTOMATIC GROUP SOS ACTIVE'
+                  : 'GROUP CONNECTIVITY LOSS (5/5 OFFLINE) — RECOVERY WINDOW IN PROGRESS'}
+              </div>
+              <p className="text-[11px] text-slate-700">
+                Group: <strong>{groupGuardianIncident.groupId}</strong> • Lead: <strong>{groupGuardianIncident.leadName}</strong> • Last Sync Fix: <strong>{leadLocation.latitude.toFixed(6)}, {leadLocation.longitude.toFixed(6)}</strong>
+              </p>
+            </div>
+          </div>
+
+          {groupGuardianIncident.status === 'MONITORING' && (
+            <div className="px-2.5 py-1 bg-white border border-amber-300 rounded font-mono font-bold text-amber-900 text-xs flex items-center gap-1.5 shrink-0">
+              <Clock className="w-3.5 h-3.5" />
+              <span>RECOVERY: {formatTimer(groupGuardianIncident.remainingSeconds)}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {/* 4 Summary Sector KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* 1. Sector Groups */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              Nearby Groups
-            </span>
-            <div className="text-3xl font-extrabold text-white font-mono mt-1">
-              4
-            </div>
-            <span className="text-[10px] text-emerald-400 font-medium">NER-1024, NER-1088, NER-1102</span>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+        {/* 1. Active Incidents */}
+        <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
+            ACTIVE SECTOR INCIDENTS
+          </span>
+          <div className="text-2xl font-black text-rose-700 font-mono">
+            {shillongAlerts.length}
           </div>
-          <div className="w-12 h-12 rounded-xl bg-slate-800 text-brand-400 flex items-center justify-center border border-slate-700">
-            <Users className="w-6 h-6" />
-          </div>
+          <span className="text-[10px] text-slate-500 font-medium block">1 Panic SOS • 1 Geo-Fence</span>
         </div>
 
-        {/* 2. Sector Tourists */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 block">
-              Nearby Tourists
-            </span>
-            <div className="text-3xl font-extrabold text-white font-mono mt-1">
-              16
-            </div>
-            <span className="text-[10px] text-slate-400">Within Shillong Radius</span>
+        {/* 2. Tracked Tourists */}
+        <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
+            TRACKED TOURISTS
+          </span>
+          <div className="text-2xl font-black text-slate-900 font-mono">
+            {shillongTourists.length}
           </div>
-          <div className="w-12 h-12 rounded-xl bg-slate-800 text-sky-400 flex items-center justify-center border border-slate-700">
-            <UserCheck className="w-6 h-6" />
-          </div>
+          <span className="text-[10px] text-slate-500 block">10s Heartbeat Active</span>
         </div>
 
-        {/* 3. Active Sector Alerts */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400 block">
-              Active Alerts
-            </span>
-            <div className="text-3xl font-extrabold text-rose-500 font-mono mt-1">
-              {shillongAlerts.length}
-            </div>
-            <span className="text-[10px] text-rose-400/80 font-medium">1 Panic • 1 Separation</span>
+        {/* 3. Groups in Sector */}
+        <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
+            REGISTERED GROUPS
+          </span>
+          <div className="text-2xl font-black text-slate-900 font-mono">
+            4
           </div>
-          <div className="w-12 h-12 rounded-xl bg-rose-950/60 text-rose-500 flex items-center justify-center border border-rose-900">
-            <ShieldAlert className="w-6 h-6 animate-pulse" />
-          </div>
+          <span className="text-[10px] text-emerald-700 font-semibold block">NER-1024 (5 Members)</span>
         </div>
 
-        {/* 4. High Risk Corridors */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg flex items-center justify-between">
-          <div>
-            <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400 block">
-              Hazard Zones
-            </span>
-            <div className="text-3xl font-extrabold text-amber-400 font-mono mt-1">
-              2
-            </div>
-            <span className="text-[10px] text-amber-400/80">Mountain Ravine & Mist</span>
+        {/* 4. Response Centers */}
+        <div className="bg-white border border-slate-300 rounded p-3.5 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
+            RESPONSE POSTS & HELP DESKS
+          </span>
+          <div className="text-2xl font-black text-slate-900 font-mono">
+            {responseCenters.length}
           </div>
-          <div className="w-12 h-12 rounded-xl bg-amber-950/60 text-amber-400 flex items-center justify-center border border-amber-900">
-            <AlertTriangle className="w-6 h-6" />
-          </div>
+          <span className="text-[10px] text-slate-500 block">Shillong Police Post + SDRF</span>
         </div>
       </div>
 
-      {/* Main Grid: Tactical Map (7 cols) + Priority Incidents & Response Room (5 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column (7 cols): Shillong Tactical Map */}
-        <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-3 flex flex-col justify-between">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse" />
-              <h3 className="font-extrabold text-sm text-white">SHILLONG TACTICAL RADAR FIX</h3>
-            </div>
-            <span className="font-mono text-xs text-slate-400">Center: 25.5788° N, 91.8933° E</span>
-          </div>
+      {/* Dominant Tactical Radar Map */}
+      <div className="bg-white border border-slate-300 rounded overflow-hidden shadow-xs">
+        <SafetyMap
+          tourists={shillongTourists}
+          selectedTouristId={selectedAlert?.touristId || 'T-001'}
+          height="h-96 sm:h-[440px]"
+        />
+      </div>
 
-          <SafetyMap
-            tourists={shillongTourists}
-            selectedTouristId={selectedAlert?.touristId || 'T-003'}
-            height="h-96"
-          />
-
-          <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800">
-            <span>Primary coverage: Ward Lake, Elephant Falls, and Shillong Ridge Trails.</span>
-            <span className="font-bold text-rose-400">Tactical Sector View</span>
+      {/* PRIORITY INCIDENTS TABLE & OPERATIONAL DISPATCH ROOM */}
+      <div className="bg-white border border-slate-300 rounded p-4 space-y-3 shadow-xs">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+          <div className="flex items-center gap-2">
+            <ShieldAlert className="w-4 h-4 text-rose-600" />
+            <h3 className="font-bold text-sm text-slate-900">PRIORITY INCIDENTS QUEUE</h3>
           </div>
+          <span className="text-xs font-mono font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
+            {shillongAlerts.length} Active in Sector
+          </span>
         </div>
 
-        {/* Right Column (5 cols): PRIORITY INCIDENTS & TACTICAL DISPATCH CONSOLE */}
-        <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4 flex flex-col justify-between">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <div className="flex items-center gap-2">
-                <ShieldAlert className="w-5 h-5 text-rose-500" />
-                <h3 className="font-extrabold text-sm text-white">PRIORITY INCIDENTS</h3>
-              </div>
-              <span className="text-xs font-mono font-bold bg-rose-950 text-rose-300 px-2 py-0.5 rounded border border-rose-800">
-                {shillongAlerts.length} Active in Sector
-              </span>
-            </div>
-
-            {/* List of Shillong Alerts */}
-            <div className="space-y-2.5">
+        {/* Priority Incidents Table */}
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-mono uppercase font-bold text-slate-600">
+                <th className="py-2 px-3">Time</th>
+                <th className="py-2 px-3">Type</th>
+                <th className="py-2 px-3">Group</th>
+                <th className="py-2 px-3">Tourist / Target</th>
+                <th className="py-2 px-3">Coordinates</th>
+                <th className="py-2 px-3">Dispatch Status</th>
+                <th className="py-2 px-3 text-right">Operational Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
               {shillongAlerts.map((al) => {
                 const isSelected = selectedAlert?.id === al.id;
-                const isPanic = al.type === 'sos' || al.type === 'panic_offline';
+                const isPanic = al.type === 'sos' || al.type === 'panic_offline' || al.type === 'group_connectivity_sos' || al.type === 'group_emergency';
 
                 return (
-                  <div
+                  <tr
                     key={al.id}
                     onClick={() => setSelectedAlert(al)}
-                    className={`p-3 rounded-xl border transition-all cursor-pointer text-xs space-y-2 ${
-                      isSelected
-                        ? 'bg-rose-950/40 border-rose-500 shadow-md shadow-rose-950'
-                        : 'bg-slate-855 border-slate-800 hover:border-slate-700'
+                    className={`hover:bg-slate-50 transition-colors cursor-pointer ${
+                      isSelected ? 'bg-rose-50/60 font-medium' : ''
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2">
-                        <span className={`text-[9px] font-mono font-bold uppercase px-2 py-0.5 rounded ${
-                          isPanic ? 'bg-rose-600 text-white animate-pulse' : 'bg-amber-600 text-white'
-                        }`}>
-                          {isPanic ? '🆘 PANIC ALERT' : al.type.replace(/_/g, ' ')}
-                        </span>
-                        {al.isSyncedFromOffline && (
-                          <span className="inline-flex items-center gap-1 text-[9px] font-bold uppercase font-mono px-1.5 py-0.2 rounded bg-amber-950 text-amber-300 border border-amber-800">
-                            <Layers className="w-2.5 h-2.5" />
-                            📶 Offline Event
-                          </span>
-                        )}
-                      </div>
-                      <span className="font-mono text-[10px] text-slate-400">
-                        {new Date(al.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    <td className="py-2.5 px-3 font-mono text-slate-600">
+                      {new Date(al.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </td>
+
+                    <td className="py-2.5 px-3">
+                      <span className={`text-[10px] font-mono font-bold uppercase px-1.5 py-0.2 rounded ${
+                        isPanic ? 'bg-rose-100 text-rose-800 border border-rose-200' : 'bg-amber-100 text-amber-800 border border-amber-200'
+                      }`}>
+                        {isPanic ? 'PANIC SOS' : al.type.replace(/_/g, ' ')}
                       </span>
-                    </div>
+                    </td>
 
-                    <p className="text-slate-200 text-xs font-medium line-clamp-2">
-                      {al.message}
-                    </p>
+                    <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
+                      {al.groupId || 'NER-1024'}
+                    </td>
 
-                    <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800">
-                      <span>Tourist: <strong className="text-white">{al.touristName || 'Kabir Shah'}</strong> ({al.groupId})</span>
-                      <span className="font-bold text-rose-400">Distance: ~2.4 km</span>
-                    </div>
-                  </div>
+                    <td className="py-2.5 px-3">
+                      <div className="font-bold text-slate-900">{al.touristName || 'Aarav Sharma'}</div>
+                      <span className="font-mono text-[10px] text-slate-500">{al.touristId || 'T-001'}</span>
+                    </td>
+
+                    <td className="py-2.5 px-3 font-mono text-[11px] text-slate-800">
+                      {al.location.latitude.toFixed(6)}, {al.location.longitude.toFixed(6)}
+                    </td>
+
+                    <td className="py-2.5 px-3">
+                      <span className="text-[10px] font-mono font-bold uppercase text-slate-700 bg-slate-100 px-1.5 py-0.2 rounded">
+                        {al.authorityStatus || 'NEW'}
+                      </span>
+                    </td>
+
+                    <td className="py-2.5 px-3 text-right">
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setSelectedAlert(al);
+                        }}
+                        className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded text-[11px] font-semibold cursor-pointer"
+                      >
+                        Inspect
+                      </button>
+                    </td>
+                  </tr>
                 );
               })}
+            </tbody>
+          </table>
+        </div>
+
+        {/* Tactical 4-Stage Operational Response Room */}
+        {selectedAlert && (
+          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded space-y-2.5 text-xs">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span className="font-bold text-slate-900">Operational Response Console: Incident #{selectedAlert.id}</span>
+              <span className="font-mono text-[11px] text-slate-500">Status: {selectedAlert.authorityStatus?.toUpperCase() || 'NEW'}</span>
             </div>
 
-            {/* Tactical 4-Stage Operational Response Room */}
-            {selectedAlert && (
-              <div className="p-4 bg-slate-850 rounded-2xl border border-slate-800 space-y-3 text-xs">
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <span className="font-bold text-white text-xs">Tactical Officer Response Room</span>
-                  <span className="font-mono font-bold text-rose-400">{selectedAlert.id}</span>
-                </div>
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => handleAcknowledge(selectedAlert.id)}
+                disabled={selectedAlert.authorityStatus !== 'new'}
+                className={`py-2 px-2 rounded text-xs font-bold transition-colors ${
+                  selectedAlert.authorityStatus === 'new'
+                    ? 'bg-amber-600 hover:bg-amber-500 text-white cursor-pointer'
+                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                }`}
+              >
+                1. ACKNOWLEDGE
+              </button>
 
-                <div className="grid grid-cols-3 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => handleAcknowledge(selectedAlert.id)}
-                    disabled={selectedAlert.authorityStatus !== 'new'}
-                    className={`py-2 px-2 rounded-lg text-[10px] font-bold transition-all ${
-                      selectedAlert.authorityStatus === 'new'
-                        ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 cursor-pointer'
-                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                    }`}
-                  >
-                    1. ACKNOWLEDGE
-                  </button>
+              <button
+                type="button"
+                onClick={() => handleMarkResponding(selectedAlert.id)}
+                disabled={selectedAlert.authorityStatus !== 'acknowledged'}
+                className={`py-2 px-2 rounded text-xs font-bold transition-colors ${
+                  selectedAlert.authorityStatus === 'acknowledged'
+                    ? 'bg-brand-700 hover:bg-brand-600 text-white cursor-pointer'
+                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                }`}
+              >
+                2. DISPATCH UNIT (RESPONDING)
+              </button>
 
-                  <button
-                    type="button"
-                    onClick={() => handleMarkResponding(selectedAlert.id)}
-                    disabled={selectedAlert.authorityStatus !== 'acknowledged'}
-                    className={`py-2 px-2 rounded-lg text-[10px] font-bold transition-all ${
-                      selectedAlert.authorityStatus === 'acknowledged'
-                        ? 'bg-sky-600 hover:bg-sky-500 text-white cursor-pointer shadow-md'
-                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                    }`}
-                  >
-                    2. RESPONDING
-                  </button>
+              <button
+                type="button"
+                onClick={() => handleResolveAlert(selectedAlert.id)}
+                disabled={selectedAlert.authorityStatus === 'resolved'}
+                className={`py-2 px-2 rounded text-xs font-bold transition-colors ${
+                  selectedAlert.authorityStatus === 'responding' || selectedAlert.authorityStatus === 'acknowledged'
+                    ? 'bg-emerald-700 hover:bg-emerald-600 text-white cursor-pointer'
+                    : 'bg-slate-200 text-slate-400 cursor-not-allowed'
+                }`}
+              >
+                3. RESOLVE INCIDENT
+              </button>
+            </div>
 
-                  <button
-                    type="button"
-                    onClick={() => handleResolveAlert(selectedAlert.id)}
-                    disabled={selectedAlert.authorityStatus === 'resolved'}
-                    className={`py-2 px-2 rounded-lg text-[10px] font-bold transition-all ${
-                      selectedAlert.authorityStatus === 'responding' || selectedAlert.authorityStatus === 'acknowledged'
-                        ? 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer shadow-md'
-                        : 'bg-slate-800 text-slate-500 cursor-not-allowed'
-                    }`}
-                  >
-                    3. RESOLVE
-                  </button>
-                </div>
-
-                <input
-                  type="text"
-                  value={actionNotes}
-                  onChange={(e) => setActionNotes(e.target.value)}
-                  placeholder="Officer dispatch log (e.g. Unit #1 reached tourist coordinates)..."
-                  className="w-full px-3 py-1.5 bg-slate-900 border border-slate-700 rounded-lg text-xs text-white placeholder-slate-500 focus:outline-hidden"
-                />
-              </div>
-            )}
+            <input
+              type="text"
+              value={actionNotes}
+              onChange={(e) => setActionNotes(e.target.value)}
+              placeholder="Officer log notes (e.g. Unit #1 reached tourist coordinates at Ward Lake)..."
+              className="w-full px-3 py-1.5 bg-white border border-slate-300 rounded text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-brand-600"
+            />
           </div>
-        </div>
+        )}
       </div>
     </div>
   );

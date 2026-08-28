@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef } from 'react';
 import type { 
   Tourist, 
   Group, 
@@ -16,7 +16,10 @@ import type {
   SyncProgress,
   UserSession,
   AreaOfficer,
-  SectorInfo
+  SectorInfo,
+  ResponseCenter,
+  ConnectivityIncident,
+  LocationSource
 } from '../types';
 import { 
   MOCK_TOURISTS, 
@@ -28,7 +31,8 @@ import {
   MOCK_CURRENT_GROUP_ID,
   MOCK_DEMO_USERS,
   MOCK_AREA_OFFICERS,
-  MOCK_SECTORS
+  MOCK_SECTORS,
+  MOCK_RESPONSE_CENTERS
 } from '../data/mockData';
 import { 
   calculateDistanceMeters, 
@@ -49,6 +53,12 @@ import {
   createGeofenceAlert, 
   createSeparationAlert 
 } from '../services/alertService';
+import { 
+  createConnectivityLossIncident,
+  handleMemberReconnection,
+  createAutomaticGroupSosAlert,
+  generateLocationHeartbeat
+} from '../services/guardianService';
 import { networkService } from '../services/networkService';
 import { offlineQueueService } from '../services/offlineQueueService';
 import { syncService } from '../services/syncService';
@@ -85,6 +95,19 @@ interface AppContextType {
   groupSafetyEvaluation: GroupSafetyEvaluation;
   officers: AreaOfficer[];
   sectors: SectorInfo[];
+  responseCenters: ResponseCenter[];
+  // GPS & Location Mode
+  isRealGpsMode: boolean;
+  toggleGpsMode: () => void;
+  locationSource: LocationSource;
+  gpsPermissionStatus: 'prompt' | 'granted' | 'denied';
+  // Group Guardian Protocol
+  groupGuardianIncident: ConnectivityIncident | null;
+  simulateAllMembersNetworkLost: () => void;
+  reconnectMember: (touristId: string) => void;
+  fastForwardTenMinutes: () => void;
+  triggerAutomaticGroupSos: () => void;
+  resetGroupGuardian: () => void;
   // SOS & Alerts
   triggerSOS: (customMessage?: string) => Alert;
   triggerGroupEmergency: (reason?: string) => Alert;
@@ -130,16 +153,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [stats, setStats] = useState<AuthorityDashboardStats>(MOCK_AUTHORITY_STATS);
   const [officers] = useState<AreaOfficer[]>(MOCK_AREA_OFFICERS);
   const [sectors] = useState<SectorInfo[]>(MOCK_SECTORS);
+  const [responseCenters] = useState<ResponseCenter[]>(MOCK_RESPONSE_CENTERS);
   const [isSosActive, setIsSosActive] = useState<boolean>(false);
   const [statusChangeNotification, setStatusChangeNotification] = useState<string | null>(null);
   const [currentSimulationAction, setCurrentSimulationAction] = useState<DemoSimulationAction>('normal');
+
+  // GPS Mode State
+  const [isRealGpsMode, setIsRealGpsMode] = useState<boolean>(false);
+  const [gpsPermissionStatus, setGpsPermissionStatus] = useState<'prompt' | 'granted' | 'denied'>('prompt');
+
+  // Group Guardian Protocol Incident State
+  const [groupGuardianIncident, setGroupGuardianIncident] = useState<ConnectivityIncident | null>(null);
+  const timerIntervalRef = useRef<number | null>(null);
 
   // Offline queue state
   const [offlineStats, setOfflineStats] = useState<OfflineQueueStats>(offlineQueueService.getStats());
   const [offlineEvents, setOfflineEvents] = useState<OfflineEvent[]>(offlineQueueService.getAll());
   const [syncProgress, setSyncProgress] = useState<SyncProgress | null>(null);
 
-  const currentTourist = tourists.find(t => t.id === MOCK_CURRENT_TOURIST_ID) || tourists[0];
+  const currentTourist = tourists.find(t => t.id === currentUser.id) || tourists.find(t => t.id === MOCK_CURRENT_TOURIST_ID) || tourists[0];
   const currentGroup = groups.find(g => g.id === MOCK_CURRENT_GROUP_ID) || groups[0];
   const groupMembers = tourists.filter(t => currentGroup.memberIds.includes(t.id));
 
@@ -147,6 +179,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const isSyncing = networkStatus === 'syncing';
   const isSynced = networkStatus === 'synced';
   const isOnline = networkStatus === 'online';
+
+  const locationSource: LocationSource = isRealGpsMode ? 'GPS' : 'SIMULATED';
 
   // Subscriptions to network and queue services
   useEffect(() => {
@@ -169,6 +203,131 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       unsubSync();
     };
   }, []);
+
+  // 10-Second Location Heartbeat interval for all active members
+  useEffect(() => {
+    const heartbeatInterval = setInterval(() => {
+      const now = new Date();
+      setTourists(prevTourists => {
+        return prevTourists.map(tourist => {
+          // If tourist is online, update their lastSynchronizedLocation and push to locationHistory
+          if (tourist.networkStatus !== 'offline' && networkStatus !== 'offline') {
+            const heartbeat = generateLocationHeartbeat(tourist, currentGroup.id, locationSource);
+            const history = tourist.locationHistory ? [heartbeat, ...tourist.locationHistory.slice(0, 9)] : [heartbeat];
+            
+            return {
+              ...tourist,
+              lastSynchronizedLocation: {
+                ...tourist.lastKnownLocation,
+                timestamp: now.toISOString(),
+                source: locationSource,
+              },
+              lastSyncTimestamp: now.toISOString(),
+              lastUpdateText: 'Just now (Heartbeat)',
+              locationHistory: history,
+            };
+          } else {
+            // Member is offline: location recorded locally
+            return {
+              ...tourist,
+              lastUpdateText: `${Math.floor((now.getTime() - new Date(tourist.lastSyncTimestamp || now).getTime()) / 1000)}s ago (Offline)`,
+            };
+          }
+        });
+      });
+    }, 10000);
+
+    return () => clearInterval(heartbeatInterval);
+  }, [networkStatus, locationSource, currentGroup.id]);
+
+  // Real Browser GPS Geolocation Watcher
+  useEffect(() => {
+    if (!isRealGpsMode || !navigator.geolocation) return;
+
+    const watchId = navigator.geolocation.watchPosition(
+      (pos) => {
+        setGpsPermissionStatus('granted');
+        const liveLat = Number(pos.coords.latitude.toFixed(6));
+        const liveLon = Number(pos.coords.longitude.toFixed(6));
+        const accuracy = Math.round(pos.coords.accuracy);
+
+        setTourists(prev => prev.map(t => {
+          if (t.id === currentTourist.id) {
+            const updatedLoc = {
+              latitude: liveLat,
+              longitude: liveLon,
+              accuracyMeters: accuracy,
+              altitude: pos.coords.altitude || 1490,
+              timestamp: new Date().toISOString(),
+              placeName: 'Live Device GPS Fix',
+              source: 'GPS' as LocationSource,
+            };
+            return {
+              ...t,
+              lastKnownLocation: updatedLoc,
+              lastSynchronizedLocation: isOffline ? t.lastSynchronizedLocation : updatedLoc,
+            };
+          }
+          return t;
+        }));
+      },
+      (err) => {
+        console.warn('GPS location error:', err.message);
+        setGpsPermissionStatus('denied');
+        setStatusChangeNotification('⚠️ Real GPS unavailable. Falling back to high-precision simulated coordinates.');
+        setIsRealGpsMode(false);
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 5000 }
+    );
+
+    return () => navigator.geolocation.clearWatch(watchId);
+  }, [isRealGpsMode, currentTourist.id, isOffline]);
+
+  // Group Guardian 10-Minute Countdown Timer Loop
+  useEffect(() => {
+    if (groupGuardianIncident && groupGuardianIncident.status === 'MONITORING') {
+      if (!timerIntervalRef.current) {
+        timerIntervalRef.current = window.setInterval(() => {
+          setGroupGuardianIncident(prev => {
+            if (!prev || prev.status !== 'MONITORING') return prev;
+            if (prev.remainingSeconds <= 1) {
+              // 10 minutes expired without any reconnection -> Trigger Automatic Group SOS
+              if (timerIntervalRef.current) clearInterval(timerIntervalRef.current);
+              timerIntervalRef.current = null;
+              
+              const nearest = prev.nearestResponseCenter || responseCenters[0];
+              const sosAlert = createAutomaticGroupSosAlert(prev, currentGroup, groupMembers, nearest);
+              setAlerts(a => [sosAlert, ...a]);
+              setStatusChangeNotification('🆘 GROUP GUARDIAN TIMEOUT: Automatic Group SOS triggered (10 minutes unreachable).');
+
+              return {
+                ...prev,
+                remainingSeconds: 0,
+                status: 'ESCALATED_SOS',
+                sosTriggeredAt: new Date().toISOString(),
+              };
+            }
+            return {
+              ...prev,
+              remainingSeconds: prev.remainingSeconds - 1,
+            };
+          });
+        }, 1000);
+      }
+    } else {
+      if (timerIntervalRef.current) {
+        clearInterval(timerIntervalRef.current);
+        timerIntervalRef.current = null;
+      }
+    }
+
+    return () => {
+      if (timerIntervalRef.current) {
+        clearInterval(timerIntervalRef.current);
+        timerIntervalRef.current = null;
+      }
+    };
+  }, [groupGuardianIncident, currentGroup, groupMembers, responseCenters]);
 
   // Dynamic Group Center and Group Safety evaluation
   const groupCenter = calculateGroupCenter(groupMembers, 500);
@@ -205,10 +364,189 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     networkService.toggleSimulation();
   };
 
+  const toggleGpsMode = () => {
+    if (!isRealGpsMode) {
+      if (navigator.geolocation) {
+        navigator.geolocation.getCurrentPosition(
+          () => {
+            setIsRealGpsMode(true);
+            setGpsPermissionStatus('granted');
+            setStatusChangeNotification('📍 REAL GPS MODE ACTIVATED: Streaming device browser coordinates.');
+          },
+          () => {
+            setGpsPermissionStatus('denied');
+            setStatusChangeNotification('⚠️ Geolocation permission denied by browser. Using synthetic coordinates.');
+          }
+        );
+      } else {
+        setStatusChangeNotification('⚠️ Browser does not support navigator.geolocation.');
+      }
+    } else {
+      setIsRealGpsMode(false);
+      setStatusChangeNotification('🧪 SIMULATED GPS MODE ACTIVATED: Streaming synthetic high-precision coordinates.');
+    }
+  };
+
+  // Group Guardian Protocol: Simulate 5/5 Members Network Lost
+  const simulateAllMembersNetworkLost = () => {
+    networkService.simulateOffline();
+    
+    setTourists(prev => prev.map(t => ({
+      ...t,
+      networkStatus: 'offline',
+      lastUpdateText: 'Network lost',
+    })));
+
+    setGroups(prev => prev.map(g => g.id === currentGroup.id ? { ...g, connectivityStatus: 'TOTAL_LOSS' } : g));
+
+    const incident = createConnectivityLossIncident(currentGroup, groupMembers, responseCenters);
+    setGroupGuardianIncident(incident);
+
+    // Create a warning alert in authority stream
+    const lossAlert: Alert = {
+      id: `ALT-CONN-LOSS-${Date.now().toString().slice(-4)}`,
+      type: 'group_connectivity_loss',
+      severity: 'caution',
+      groupId: currentGroup.id,
+      groupName: currentGroup.name,
+      touristId: incident.leadId,
+      touristName: incident.leadName,
+      message: `🔴 GROUP-WIDE CONNECTIVITY LOST: All 5/5 registered members of Group ${currentGroup.id} became unreachable. Lead last known fix: ${incident.lastKnownLeadLocation.latitude.toFixed(6)}, ${incident.lastKnownLeadLocation.longitude.toFixed(6)}. 10:00 recovery window started.`,
+      timestamp: new Date().toISOString(),
+      location: incident.lastKnownLeadLocation,
+      status: 'active',
+      authorityStatus: 'new',
+      assignedArea: 'Shillong Sector',
+      assignedOfficerName: 'Inspector Ananya Singh',
+      nearestResponseCenter: incident.nearestResponseCenter,
+      recommendedAction: `Monitor 10-minute recovery window. Nearest Response Center: ${incident.nearestResponseCenter?.name}.`,
+    };
+
+    setAlerts(a => [lossAlert, ...a]);
+    setStatusChangeNotification('🔴 GROUP GUARDIAN TRIGGERED: All 5 members offline. 10:00 recovery window active.');
+  };
+
+  // Group Guardian Protocol: Individual Member Reconnection
+  const reconnectMember = (touristId: string) => {
+    const member = tourists.find(t => t.id === touristId);
+    if (!member) return;
+
+    setTourists(prev => prev.map(t => {
+      if (t.id === touristId) {
+        return {
+          ...t,
+          networkStatus: 'online',
+          lastSynchronizedLocation: {
+            ...t.lastKnownLocation,
+            timestamp: new Date().toISOString(),
+          },
+          lastSyncTimestamp: new Date().toISOString(),
+          lastUpdateText: 'Just now (Reconnected)',
+        };
+      }
+      return t;
+    }));
+
+    if (groupGuardianIncident) {
+      const updatedIncident = handleMemberReconnection(groupGuardianIncident, member);
+      setGroupGuardianIncident(updatedIncident);
+    }
+
+    setGroups(prev => prev.map(g => g.id === currentGroup.id ? { ...g, connectivityStatus: 'PARTIAL' } : g));
+    
+    // Auto-sync queued events for this member
+    syncService.syncPendingEvents();
+
+    setStatusChangeNotification(`🟢 MEMBER RECONNECTED: ${member.name} (${member.id}) restored network. Location synchronized. Group SOS cancelled.`);
+  };
+
+  // Group Guardian Protocol: Fast-Forward 10 Minutes (Simulate Timeout)
+  const fastForwardTenMinutes = () => {
+    if (!groupGuardianIncident) {
+      simulateAllMembersNetworkLost();
+    }
+
+    const nearest = groupGuardianIncident?.nearestResponseCenter || responseCenters[0];
+    const dummyIncident: ConnectivityIncident = groupGuardianIncident || createConnectivityLossIncident(currentGroup, groupMembers, responseCenters);
+
+    const sosAlert = createAutomaticGroupSosAlert(dummyIncident, currentGroup, groupMembers, nearest);
+    setAlerts(a => [sosAlert, ...a]);
+
+    setGroupGuardianIncident({
+      ...dummyIncident,
+      remainingSeconds: 0,
+      status: 'ESCALATED_SOS',
+      sosTriggeredAt: new Date().toISOString(),
+    });
+
+    setGroups(prev => prev.map(g => g.id === currentGroup.id ? { ...g, status: 'danger', connectivityStatus: 'SOS_ESCALATED' } : g));
+
+    setStatusChangeNotification('🆘 FAST-FORWARD COMPLETE: 10:00 recovery window expired. Automatic Group SOS escalated to Area Police & SEOC.');
+  };
+
+  // Trigger Automatic Group SOS directly
+  const triggerAutomaticGroupSos = () => {
+    fastForwardTenMinutes();
+  };
+
+  // Reset Group Guardian Protocol
+  const resetGroupGuardian = () => {
+    if (timerIntervalRef.current) {
+      clearInterval(timerIntervalRef.current);
+      timerIntervalRef.current = null;
+    }
+
+    networkService.restoreOnline();
+    setGroupGuardianIncident(null);
+    setIsSosActive(false);
+
+    setTourists(prev => prev.map((t, idx) => {
+      const defaultCoords = [
+        SYNTHETIC_COORDINATES.T001_AARAV_LEAD,
+        SYNTHETIC_COORDINATES.T002_RIYA_MEMBER,
+        SYNTHETIC_COORDINATES.T003_KABIR_MEMBER,
+        SYNTHETIC_COORDINATES.T004_NEHA_MEMBER,
+        SYNTHETIC_COORDINATES.T005_ADITYA_MEMBER,
+      ][idx] || SYNTHETIC_COORDINATES.T001_AARAV_LEAD;
+
+      return {
+        ...t,
+        networkStatus: 'online',
+        status: 'safe',
+        safetyScore: 90 + (idx % 5),
+        isSeparated: false,
+        distanceFromCenterMeters: 120 + idx * 25,
+        lastKnownLocation: {
+          latitude: defaultCoords.latitude,
+          longitude: defaultCoords.longitude,
+          placeName: defaultCoords.placeName,
+          altitude: defaultCoords.altitude || 1490,
+          accuracyMeters: defaultCoords.accuracyMeters || 6.0,
+          timestamp: new Date().toISOString(),
+          source: 'GPS',
+        },
+        lastSynchronizedLocation: {
+          latitude: defaultCoords.latitude,
+          longitude: defaultCoords.longitude,
+          placeName: defaultCoords.placeName,
+          accuracyMeters: defaultCoords.accuracyMeters || 6.0,
+          timestamp: new Date().toISOString(),
+          source: 'GPS',
+        },
+        lastSyncTimestamp: new Date().toISOString(),
+        lastUpdateText: 'Just now (Heartbeat)',
+      };
+    }));
+
+    setGroups(prev => prev.map(g => g.id === currentGroup.id ? { ...g, status: 'safe', safetyScore: 92, connectivityStatus: 'ONLINE' } : g));
+    setAlerts(MOCK_ALERTS);
+    setStatusChangeNotification('🟢 GROUP GUARDIAN RESET: All 5 members online with nominal heartbeats.');
+  };
+
   // Group Lead: Trigger Group Emergency
   const triggerGroupEmergency = (reason?: string): Alert => {
     const now = new Date();
-    const loc = currentGroup.groupCenter || { latitude: 25.5788, longitude: 91.8933, timestamp: now.toISOString(), placeName: 'Shillong Sector' };
+    const loc = currentGroup.groupCenter || { latitude: 25.578812, longitude: 91.893341, timestamp: now.toISOString(), placeName: 'Shillong Sector' };
 
     const alertMessage = reason || `🚨 GROUP EMERGENCY: Group Leader ${currentGroup.leaderName} broadcast emergency for all ${groupMembers.length} members of Group ${currentGroup.id}!`;
 
@@ -244,7 +582,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const loc = currentTourist.lastKnownLocation;
 
     if (isOffline) {
-      const offlineMsg = customMessage || `🔴 PANIC ALERT CREATED: Emergency registered offline on device by ${currentTourist.name}. Stored in local sync queue. Last Known Location: ${loc.placeName || 'Shillong Trail'}. Time Created: ${now.toLocaleTimeString()}`;
+      const offlineMsg = customMessage || `🔴 PANIC ALERT CREATED: Emergency registered offline on device by ${currentTourist.name}. Stored in local sync queue. Coordinates: ${loc.latitude.toFixed(6)}, ${loc.longitude.toFixed(6)}. Time Created: ${now.toLocaleTimeString()}`;
 
       offlineQueueService.enqueue(
         'PANIC_ALERT',
@@ -294,7 +632,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       touristName: currentTourist.name,
       groupId: currentGroup.id,
       groupName: currentGroup.name,
-      message: customMessage || `EMERGENCY SOS TRIGGERED by ${currentTourist.name} at ${loc.placeName || 'Current Location'}. Dispatched to Area Police & SEOC.`,
+      message: customMessage || `EMERGENCY SOS TRIGGERED by ${currentTourist.name} at ${loc.latitude.toFixed(6)}, ${loc.longitude.toFixed(6)}. Dispatched to Area Police & SEOC.`,
       timestamp: now.toISOString(),
       location: { ...loc, timestamp: now.toISOString() },
       status: 'active',
@@ -353,7 +691,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         'STATUS_UPDATE',
         touristId,
         currentGroup.id,
-        targetTourist ? targetTourist.lastKnownLocation : { latitude: 25.5788, longitude: 91.8933, timestamp: new Date().toISOString() },
+        targetTourist ? targetTourist.lastKnownLocation : { latitude: 25.578812, longitude: 91.893341, timestamp: new Date().toISOString() },
         { oldStatus: targetTourist?.status, newStatus, note },
         touristName
       );
@@ -389,7 +727,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         groupName: currentGroup.name,
         message: `${touristName} marked status as "Need Assistance" in ${currentGroup.name}.`,
         timestamp: new Date().toISOString(),
-        location: targetTourist ? targetTourist.lastKnownLocation : { latitude: 25.5788, longitude: 91.8933, timestamp: new Date().toISOString() },
+        location: targetTourist ? targetTourist.lastKnownLocation : { latitude: 25.578812, longitude: 91.893341, timestamp: new Date().toISOString() },
         status: 'active',
         authorityStatus: 'new',
         isOfflineQueued: isOffline,
@@ -426,108 +764,34 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentSimulationAction(action);
 
     if (action === 'simulate_offline') {
-      networkService.simulateOffline();
-      setStatusChangeNotification('🔴 OFFLINE MODE: Network signal lost. Local safety engine active on device.');
+      simulateAllMembersNetworkLost();
     } else if (action === 'restore_network') {
       networkService.restoreOnline();
+      setTourists(prev => prev.map(t => ({ ...t, networkStatus: 'online' })));
+      setGroups(prev => prev.map(g => g.id === currentGroup.id ? { ...g, connectivityStatus: 'ONLINE' } : g));
+      if (groupGuardianIncident) {
+        setGroupGuardianIncident({ ...groupGuardianIncident, status: 'RESOLVED', resolvedAt: new Date().toISOString() });
+      }
       setStatusChangeNotification('🔄 NETWORK RESTORED: Auto-syncing pending offline queue...');
       syncService.syncPendingEvents();
     } else if (action === 'generate_offline_events') {
       const generated = offlineQueueService.generateSyntheticOfflineEvents(currentTourist, currentGroup);
       setStatusChangeNotification(`📦 5 Offline events generated (${generated.length} total added to queue).`);
     } else if (action === 'reset_offline_demo' || action === 'reset') {
+      resetGroupGuardian();
       offlineQueueService.clearQueue();
-      networkService.restoreOnline();
       auditLogService.restoreChain();
-      setIsSosActive(false);
-
-      setTourists(prev => prev.map(t => {
-        if (t.id === 'T-001') {
-          return {
-            ...t,
-            lastKnownLocation: { ...t.lastKnownLocation, latitude: SYNTHETIC_COORDINATES.AARAV_SHARMA_DEFAULT.latitude, longitude: SYNTHETIC_COORDINATES.AARAV_SHARMA_DEFAULT.longitude, placeName: SYNTHETIC_COORDINATES.AARAV_SHARMA_DEFAULT.placeName },
-            distanceFromCenterMeters: 120,
-            isSeparated: false,
-            status: 'safe',
-            safetyScore: 92,
-            lastUpdateText: 'Just now',
-          };
-        }
-        if (t.id === 'T-002') {
-          return {
-            ...t,
-            lastKnownLocation: { ...t.lastKnownLocation, latitude: SYNTHETIC_COORDINATES.RIYA_PATIL_DEFAULT.latitude, longitude: SYNTHETIC_COORDINATES.RIYA_PATIL_DEFAULT.longitude, placeName: SYNTHETIC_COORDINATES.RIYA_PATIL_DEFAULT.placeName },
-            distanceFromCenterMeters: 180,
-            isSeparated: false,
-            status: 'safe',
-            safetyScore: 89,
-            lastUpdateText: '1 min ago',
-          };
-        }
-        if (t.id === 'T-003') {
-          return {
-            ...t,
-            lastKnownLocation: { ...t.lastKnownLocation, latitude: SYNTHETIC_COORDINATES.KABIR_SHAH_DEFAULT.latitude, longitude: SYNTHETIC_COORDINATES.KABIR_SHAH_DEFAULT.longitude, placeName: SYNTHETIC_COORDINATES.KABIR_SHAH_DEFAULT.placeName },
-            distanceFromCenterMeters: 210,
-            isSeparated: false,
-            status: 'safe',
-            safetyScore: 94,
-            lastUpdateText: '2 min ago',
-          };
-        }
-        return t;
-      }));
-
-      setGroups(prev => prev.map(g => g.id === MOCK_CURRENT_GROUP_ID ? { ...g, status: 'safe', safetyScore: 92 } : g));
-      setAlerts(MOCK_ALERTS);
-      setStatusChangeNotification('🟢 PROTOTYPE DEMO RESET: All tourists safe (92/100), offline queue cleared, network online.');
     } else if (action === 'normal') {
-      setTourists(prev => prev.map(t => {
-        if (t.id === 'T-001') {
-          return {
-            ...t,
-            lastKnownLocation: { ...t.lastKnownLocation, latitude: SYNTHETIC_COORDINATES.AARAV_SHARMA_DEFAULT.latitude, longitude: SYNTHETIC_COORDINATES.AARAV_SHARMA_DEFAULT.longitude, placeName: SYNTHETIC_COORDINATES.AARAV_SHARMA_DEFAULT.placeName },
-            distanceFromCenterMeters: 120,
-            isSeparated: false,
-            status: 'safe',
-            safetyScore: 92,
-            lastUpdateText: 'Just now',
-          };
-        }
-        if (t.id === 'T-002') {
-          return {
-            ...t,
-            lastKnownLocation: { ...t.lastKnownLocation, latitude: SYNTHETIC_COORDINATES.RIYA_PATIL_DEFAULT.latitude, longitude: SYNTHETIC_COORDINATES.RIYA_PATIL_DEFAULT.longitude, placeName: SYNTHETIC_COORDINATES.RIYA_PATIL_DEFAULT.placeName },
-            distanceFromCenterMeters: 180,
-            isSeparated: false,
-            status: 'safe',
-            safetyScore: 89,
-            lastUpdateText: '1 min ago',
-          };
-        }
-        if (t.id === 'T-003') {
-          return {
-            ...t,
-            lastKnownLocation: { ...t.lastKnownLocation, latitude: SYNTHETIC_COORDINATES.KABIR_SHAH_DEFAULT.latitude, longitude: SYNTHETIC_COORDINATES.KABIR_SHAH_DEFAULT.longitude, placeName: SYNTHETIC_COORDINATES.KABIR_SHAH_DEFAULT.placeName },
-            distanceFromCenterMeters: 210,
-            isSeparated: false,
-            status: 'safe',
-            safetyScore: 94,
-            lastUpdateText: '2 min ago',
-          };
-        }
-        return t;
-      }));
-
-      setGroups(prev => prev.map(g => g.id === MOCK_CURRENT_GROUP_ID ? { ...g, status: 'safe', safetyScore: 92 } : g));
-      setStatusChangeNotification('🟢 All tourists returned to Safe Corridor (Group Score: 92/100).');
+      resetGroupGuardian();
     } else if (action === 'separated') {
       const newLocation = {
         latitude: SYNTHETIC_COORDINATES.KABIR_SHAH_SEPARATED.latitude,
         longitude: SYNTHETIC_COORDINATES.KABIR_SHAH_SEPARATED.longitude,
         placeName: SYNTHETIC_COORDINATES.KABIR_SHAH_SEPARATED.placeName,
         altitude: SYNTHETIC_COORDINATES.KABIR_SHAH_SEPARATED.altitude,
+        accuracyMeters: SYNTHETIC_COORDINATES.KABIR_SHAH_SEPARATED.accuracyMeters,
         timestamp: new Date().toISOString(),
+        source: 'GPS' as LocationSource,
       };
 
       const kabirTourist = tourists.find(t => t.id === 'T-003') || tourists[0];
@@ -567,7 +831,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         longitude: SYNTHETIC_COORDINATES.KABIR_SHAH_HIGH_RISK_ZONE.longitude,
         placeName: SYNTHETIC_COORDINATES.KABIR_SHAH_HIGH_RISK_ZONE.placeName,
         altitude: SYNTHETIC_COORDINATES.KABIR_SHAH_HIGH_RISK_ZONE.altitude,
+        accuracyMeters: SYNTHETIC_COORDINATES.KABIR_SHAH_HIGH_RISK_ZONE.accuracyMeters,
         timestamp: new Date().toISOString(),
+        source: 'GPS' as LocationSource,
       };
 
       const highRiskZone = DEMO_RISK_ZONES.find(z => z.id === 'ZONE-HIGH-RISK-03') || DEMO_RISK_ZONES[2];
@@ -608,7 +874,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         longitude: SYNTHETIC_COORDINATES.KABIR_SHAH_CAUTION_ZONE.longitude,
         placeName: SYNTHETIC_COORDINATES.KABIR_SHAH_CAUTION_ZONE.placeName,
         altitude: SYNTHETIC_COORDINATES.KABIR_SHAH_CAUTION_ZONE.altitude,
+        accuracyMeters: SYNTHETIC_COORDINATES.KABIR_SHAH_CAUTION_ZONE.accuracyMeters,
         timestamp: new Date().toISOString(),
+        source: 'GPS' as LocationSource,
       };
 
       const cautionZone = DEMO_RISK_ZONES.find(z => z.id === 'ZONE-CAUTION-02') || DEMO_RISK_ZONES[1];
@@ -646,7 +914,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         longitude: SYNTHETIC_COORDINATES.KABIR_SHAH_RESTRICTED_ZONE.longitude,
         placeName: SYNTHETIC_COORDINATES.KABIR_SHAH_RESTRICTED_ZONE.placeName,
         altitude: SYNTHETIC_COORDINATES.KABIR_SHAH_RESTRICTED_ZONE.altitude,
+        accuracyMeters: SYNTHETIC_COORDINATES.KABIR_SHAH_RESTRICTED_ZONE.accuracyMeters,
         timestamp: new Date().toISOString(),
+        source: 'GPS' as LocationSource,
       };
 
       const restrictedZone = DEMO_RISK_ZONES.find(z => z.id === 'ZONE-RESTRICTED-04') || DEMO_RISK_ZONES[3];
@@ -709,9 +979,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       createdAt: new Date().toISOString(),
       lastSyncTimestamp: new Date().toISOString(),
       beaconStatus: 'active',
+      connectivityStatus: 'ONLINE',
       groupCenter: {
-        latitude: 25.5788,
-        longitude: 91.8933,
+        latitude: 25.578812,
+        longitude: 91.893341,
         placeName: `${data.destination} Base Camp`,
         radiusMeters: 500,
       },
@@ -813,6 +1084,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         groupSafetyEvaluation,
         officers,
         sectors,
+        responseCenters,
+        isRealGpsMode,
+        toggleGpsMode,
+        locationSource,
+        gpsPermissionStatus,
+        groupGuardianIncident,
+        simulateAllMembersNetworkLost,
+        reconnectMember,
+        fastForwardTenMinutes,
+        triggerAutomaticGroupSos,
+        resetGroupGuardian,
         triggerSOS,
         triggerGroupEmergency,
         resolveAlert,

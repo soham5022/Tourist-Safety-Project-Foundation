@@ -24,30 +24,30 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
     switch (status) {
       case 'safe':
         return {
-          bg: 'bg-emerald-50 text-emerald-800 border-emerald-200 ring-emerald-500/20',
-          dot: 'bg-emerald-500',
+          bg: 'bg-emerald-50 text-emerald-800 border-emerald-300',
+          dot: 'bg-emerald-600',
           defaultLabel: 'Safe',
           icon: ShieldCheck,
         };
       case 'caution':
         return {
-          bg: 'bg-amber-50 text-amber-900 border-amber-200 ring-amber-500/20',
-          dot: 'bg-amber-500',
+          bg: 'bg-amber-50 text-amber-900 border-amber-300',
+          dot: 'bg-amber-600',
           defaultLabel: 'Caution',
           icon: AlertTriangle,
         };
       case 'danger':
         return {
-          bg: 'bg-rose-50 text-rose-900 border-rose-200 ring-rose-500/20',
-          dot: 'bg-rose-500',
-          defaultLabel: 'Danger / SOS',
+          bg: 'bg-rose-50 text-rose-900 border-rose-300',
+          dot: 'bg-rose-600',
+          defaultLabel: 'Critical / SOS',
           icon: AlertOctagon,
         };
       case 'info':
       default:
         return {
-          bg: 'bg-sky-50 text-sky-800 border-sky-200 ring-sky-500/20',
-          dot: 'bg-sky-500',
+          bg: 'bg-slate-100 text-slate-800 border-slate-300',
+          dot: 'bg-slate-600',
           defaultLabel: 'Info',
           icon: Info,
         };
@@ -59,9 +59,9 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   const displayLabel = label || config.defaultLabel;
 
   const sizeClasses = {
-    sm: 'text-xs px-2 py-0.5 gap-1',
-    md: 'text-xs px-2.5 py-1 gap-1.5 font-medium',
-    lg: 'text-sm px-3 py-1.5 gap-2 font-medium',
+    sm: 'text-[10px] px-1.5 py-0.5 gap-1 font-mono uppercase font-bold',
+    md: 'text-xs px-2 py-0.5 gap-1.5 font-semibold',
+    lg: 'text-xs px-2.5 py-1 gap-2 font-bold',
   };
 
   const iconSizes = {
@@ -73,10 +73,10 @@ export const StatusBadge: React.FC<StatusBadgeProps> = ({
   return (
     <span
       className={cn(
-        'inline-flex items-center rounded-full border shadow-sm transition-all',
+        'inline-flex items-center rounded border transition-colors',
         config.bg,
         sizeClasses[size],
-        pulse && status === 'danger' && 'animate-pulse ring-2 ring-rose-400',
+        pulse && status === 'danger' && 'animate-pulse ring-1 ring-rose-400',
         className
       )}
     >

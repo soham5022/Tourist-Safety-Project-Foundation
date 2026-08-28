@@ -5,8 +5,7 @@ import { AlertCard } from '../components/common/AlertCard';
 import { StatusBadge } from '../components/common/StatusBadge';
 import { 
   ShieldAlert, 
-  Filter, 
-  CheckCircle2
+  Filter
 } from 'lucide-react';
 
 export const AlertsPage: React.FC = () => {
@@ -28,10 +27,10 @@ export const AlertsPage: React.FC = () => {
   const resolvedCount = alerts.filter(a => a.status === 'resolved').length;
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto">
+    <div className="space-y-4 max-w-5xl mx-auto pb-8">
       {/* Page Header */}
       <PageHeader
-        title="Safety Alert Center"
+        title="Safety Alerts & Incidents Queue"
         subtitle="Real-time geo-fence breaches, relative group separations, and emergency broadcasts across the North-East Region."
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -47,8 +46,9 @@ export const AlertsPage: React.FC = () => {
         actions={
           <div className="flex items-center gap-2">
             <button
+              type="button"
               onClick={() => triggerSOS('TEST SOS: Triggered from Alerts Center')}
-              className="px-3.5 py-2 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all shadow-xs cursor-pointer"
+              className="px-3 py-1.5 bg-rose-700 hover:bg-rose-800 text-white rounded text-xs font-bold flex items-center gap-1.5 transition-colors shadow-xs cursor-pointer"
             >
               <ShieldAlert className="w-3.5 h-3.5" />
               <span>Broadcast Test SOS</span>
@@ -58,106 +58,109 @@ export const AlertsPage: React.FC = () => {
       />
 
       {/* Summary KPI Strip */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-subtle flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Alerts</span>
-          <span className="text-2xl font-extrabold text-slate-900 mt-1">{alerts.length}</span>
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+        <div className="bg-white rounded border border-slate-300 p-3 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">Total Alerts</span>
+          <span className="text-xl font-bold font-mono text-slate-900 block">{alerts.length}</span>
           <span className="text-[10px] text-slate-500">All registered incidents</span>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-subtle flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-500">Critical / High Risk</span>
-          <span className="text-2xl font-extrabold text-rose-600 mt-1">{criticalCount}</span>
+        <div className="bg-white rounded border border-slate-300 p-3 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase text-rose-700 block">Critical / SOS</span>
+          <span className="text-xl font-bold font-mono text-rose-700 block">{criticalCount}</span>
           <span className="text-[10px] text-rose-700">Immediate attention</span>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-subtle flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-500">Separation / Caution</span>
-          <span className="text-2xl font-extrabold text-amber-600 mt-1">
+        <div className="bg-white rounded border border-slate-300 p-3 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase text-amber-700 block">Separation / Caution</span>
+          <span className="text-xl font-bold font-mono text-amber-700 block">
             {alerts.filter(a => a.severity === 'caution' && a.status === 'active').length}
           </span>
           <span className="text-[10px] text-amber-700">Proximity advisory</span>
         </div>
 
-        <div className="bg-white rounded-xl border border-slate-200 p-4 shadow-subtle flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-500">Resolved Incidents</span>
-          <span className="text-2xl font-extrabold text-emerald-600 mt-1">{resolvedCount}</span>
+        <div className="bg-white rounded border border-slate-300 p-3 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase text-emerald-700 block">Resolved Incidents</span>
+          <span className="text-xl font-bold font-mono text-emerald-700 block">{resolvedCount}</span>
           <span className="text-[10px] text-emerald-700">Verified & closed</span>
         </div>
       </div>
 
       {/* Filter Tabs Bar (Task 12 Requirement: All, Critical, High, Medium, Resolved) */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-3 shadow-subtle flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-1.5 text-xs text-slate-500 pl-1">
-          <Filter className="w-4 h-4 text-slate-400" />
-          <span className="font-semibold">Filter Incident Feed:</span>
+      <div className="bg-white rounded border border-slate-300 p-2.5 shadow-xs flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="flex items-center gap-1.5 text-slate-600 pl-1 font-semibold">
+          <Filter className="w-3.5 h-3.5 text-slate-400" />
+          <span>Filter Incidents:</span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-1">
           <button
+            type="button"
             onClick={() => setFilter('all')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer ${
+            className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
               filter === 'all'
-                ? 'bg-slate-900 text-white shadow-xs'
-                : 'bg-slate-100 hover:bg-slate-200 text-slate-700'
+                ? 'bg-slate-900 text-white font-bold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
             }`}
           >
             All ({alerts.length})
           </button>
 
           <button
+            type="button"
             onClick={() => setFilter('critical')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+            className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
               filter === 'critical'
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'bg-rose-50 hover:bg-rose-100 text-rose-800 border border-rose-200'
+                ? 'bg-rose-700 text-white font-bold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
             }`}
           >
-            <span>🔴 Critical</span>
+            SOS & Restricted ({alerts.filter(a => a.severity === 'danger' && (a.type === 'restricted_zone_entered' || a.type === 'sos')).length})
           </button>
 
           <button
+            type="button"
             onClick={() => setFilter('high')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+            className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
               filter === 'high'
-                ? 'bg-rose-600 text-white shadow-xs'
-                : 'bg-rose-50 hover:bg-rose-100 text-rose-800'
+                ? 'bg-rose-700 text-white font-bold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
             }`}
           >
-            <span>🔴 High Risk</span>
+            High Risk Zones ({alerts.filter(a => a.severity === 'danger' && a.type === 'high_risk_zone_entered').length})
           </button>
 
           <button
+            type="button"
             onClick={() => setFilter('medium')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+            className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
               filter === 'medium'
-                ? 'bg-amber-600 text-white shadow-xs'
-                : 'bg-amber-50 hover:bg-amber-100 text-amber-800'
+                ? 'bg-amber-700 text-white font-bold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
             }`}
           >
-            <span>🟡 Medium / Separation</span>
+            Caution & Separation ({alerts.filter(a => a.severity === 'caution').length})
           </button>
 
           <button
+            type="button"
             onClick={() => setFilter('resolved')}
-            className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 ${
+            className={`px-2.5 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
               filter === 'resolved'
-                ? 'bg-emerald-600 text-white shadow-xs'
-                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-800'
+                ? 'bg-emerald-700 text-white font-bold'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200'
             }`}
           >
-            <span>🟢 Resolved ({resolvedCount})</span>
+            Resolved ({resolvedCount})
           </button>
         </div>
       </div>
 
-      {/* Feed of Alerts Sorted Newest First */}
-      <div className="space-y-3">
+      {/* Incidents List */}
+      <div className="space-y-2.5">
         {filteredAlerts.length === 0 ? (
-          <div className="bg-white rounded-2xl border border-slate-200 p-8 text-center space-y-2">
-            <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto" />
-            <h4 className="font-bold text-sm text-slate-800">No Incidents in this category</h4>
-            <p className="text-xs text-slate-400">All registered group corridors are within nominal thresholds.</p>
+          <div className="p-8 bg-white border border-slate-300 rounded text-center text-xs text-slate-500 font-mono">
+            No incidents found matching this filter criteria.
           </div>
         ) : (
           filteredAlerts.map((alert) => (

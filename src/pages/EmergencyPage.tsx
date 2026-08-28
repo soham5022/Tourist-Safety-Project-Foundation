@@ -5,8 +5,7 @@ import { StatusBadge } from '../components/common/StatusBadge';
 import { OfflineIndicator } from '../components/common/OfflineIndicator';
 import { 
   ShieldAlert, 
-  MapPin, 
-  Phone
+  MapPin
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 
@@ -38,11 +37,14 @@ export const EmergencyPage: React.FC = () => {
     { title: 'State Disaster Ops (SEOC Meghalaya)', number: '1070', desc: 'Search & Rescue / Severe Weather Line' },
   ];
 
+  const loc = currentTourist.lastKnownLocation;
+  const syncLoc = currentTourist.lastSynchronizedLocation || loc;
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-4 max-w-4xl mx-auto pb-8">
       <PageHeader
-        title="EMERGENCY ASSISTANCE & SOS"
-        subtitle={`Instant incident trigger for ${currentTourist.name} • Group: ${currentGroup.id} • Offline-First Mesh Enabled.`}
+        title="Emergency Assistance & SOS Dispatch"
+        subtitle={`Instant incident trigger for ${currentTourist.name} (ID #${currentTourist.id}) • Group: ${currentGroup.id}`}
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Tourist Dashboard', href: '/tourist' },
@@ -51,85 +53,80 @@ export const EmergencyPage: React.FC = () => {
         badge={<StatusBadge status={isSosActive ? 'danger' : 'safe'} pulse={isSosActive} />}
       />
 
-      {/* Large Emergency Hero Card */}
-      <div className={`p-6 sm:p-8 rounded-3xl border text-center space-y-6 shadow-xl transition-all ${
+      {/* Main Emergency Control Box */}
+      <div className={`p-6 rounded border text-center space-y-5 shadow-xs transition-colors ${
         isSosActive
-          ? 'bg-rose-600 text-white border-rose-500 shadow-rose-900/50'
-          : 'bg-gradient-to-b from-slate-900 to-slate-950 text-white border-slate-800'
+          ? 'bg-rose-50 border-rose-400 text-rose-950'
+          : 'bg-white border-slate-300 text-slate-900'
       }`}>
-        <div className="max-w-xl mx-auto space-y-2">
-          <span className="text-xs font-mono font-bold uppercase tracking-widest text-rose-400 block">
-            {isOffline ? 'OFFLINE EMERGENCY PROTOCOL' : 'LIVE SEOC SATELLITE DISPATCH'}
+        <div className="max-w-lg mx-auto space-y-1.5">
+          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-700 block">
+            {isOffline ? 'OFFLINE EMERGENCY PROTOCOL' : 'LIVE SEOC POLICE DISPATCH'}
           </span>
-          <h2 className="text-2xl sm:text-4xl font-black tracking-tight">
-            {isSosActive ? '🆘 EMERGENCY SOS IS ACTIVE!' : 'NEED IMMEDIATE HELP?'}
+          <h2 className="text-xl font-bold tracking-tight">
+            {isSosActive ? 'EMERGENCY SOS IS CURRENTLY ACTIVE' : 'BROADCAST EMERGENCY DISTRESS'}
           </h2>
-          <p className="text-xs sm:text-sm text-slate-300">
+          <p className="text-xs text-slate-600">
             {isOffline
-              ? 'Device is disconnected from cellular network. Pressing SOS will register your emergency on this device and synchronize immediately when signal returns.'
-              : 'Pressing the button immediately notifies State Emergency Operations (SEOC), Tourism Police, and your group leader with live coordinates.'}
+              ? 'Device is disconnected from cellular network. Triggering SOS stores an encrypted record locally and relays it across Bluetooth mesh.'
+              : 'Directly transmits your 6-decimal coordinates to Inspector Ananya Singh (Shillong Post) and Regional SEOC dispatch.'}
           </p>
         </div>
 
-        {/* Big SOS Button */}
-        <div className="flex justify-center py-4">
+        {/* SOS Action Button */}
+        <div className="flex justify-center py-2">
           <button
             type="button"
             onClick={handleToggleSOS}
-            className={`w-44 h-44 sm:w-52 sm:h-52 rounded-full flex flex-col items-center justify-center gap-2 font-black transition-all cursor-pointer shadow-2xl border-4 active:scale-95 ${
+            className={`px-8 py-4 rounded font-bold text-sm transition-colors cursor-pointer shadow-xs flex items-center gap-2 ${
               isSosActive
-                ? 'bg-white text-rose-600 border-rose-300 animate-pulse hover:bg-slate-100'
-                : 'bg-rose-600 hover:bg-rose-500 text-white border-rose-400 shadow-rose-950/80 hover:scale-105'
+                ? 'bg-slate-900 hover:bg-slate-800 text-white'
+                : 'bg-rose-700 hover:bg-rose-800 text-white'
             }`}
           >
-            <ShieldAlert className="w-12 h-12 sm:w-16 sm:h-16" />
-            <span className="text-2xl sm:text-3xl font-black tracking-wider">
-              {isSosActive ? 'CANCEL SOS' : '🆘 SOS'}
-            </span>
-            <span className="text-[10px] sm:text-xs uppercase font-mono font-bold tracking-widest opacity-90">
-              {isSosActive ? 'Click to deactivate' : 'Hold or Tap'}
-            </span>
+            <ShieldAlert className="w-5 h-5" />
+            <span>{isSosActive ? 'CANCEL ACTIVE EMERGENCY SOS' : 'TRIGGER EMERGENCY SOS'}</span>
           </button>
         </div>
 
         {/* Location Fix & Network Pill */}
-        <div className="flex flex-wrap items-center justify-center gap-3 text-xs">
-          <div className="px-3.5 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-200 flex items-center gap-2">
-            <MapPin className="w-3.5 h-3.5 text-rose-400" />
-            <span>Fix: <strong>{currentTourist.lastKnownLocation.placeName || 'Shillong Ridge Trail'}</strong></span>
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs pt-2 border-t border-slate-200">
+          <div className="px-2.5 py-1 rounded bg-slate-100 border border-slate-200 text-slate-700 font-mono text-[11px] flex items-center gap-1.5">
+            <MapPin className="w-3.5 h-3.5 text-slate-500" />
+            <span>Fix: {syncLoc.latitude.toFixed(6)}, {syncLoc.longitude.toFixed(6)}</span>
           </div>
 
-          <div className="px-3.5 py-1.5 rounded-full bg-slate-800/80 border border-slate-700 text-slate-200 flex items-center gap-2">
-            <OfflineIndicator compact={true} />
+          <div className="px-2.5 py-1 rounded bg-slate-100 border border-slate-200 text-slate-700 font-mono text-[11px]">
+            Accuracy: {loc.accuracyMeters ? `${loc.accuracyMeters}m` : '6m'}
           </div>
+
+          <OfflineIndicator showToggle={false} compact={true} />
         </div>
       </div>
 
-      {/* Emergency Hotlines Directory */}
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-subtle space-y-4">
-        <div className="flex items-center gap-2.5 border-b border-slate-100 pb-3">
-          <div className="w-9 h-9 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
-            <Phone className="w-5 h-5" />
-          </div>
-          <div>
-            <h3 className="font-extrabold text-base text-slate-900">Emergency Hotlines (North-East Region)</h3>
-            <p className="text-xs text-slate-500">Official Government & Tourist Assistance Lines</p>
-          </div>
+      {/* Emergency Hotlines Table/Grid */}
+      <div className="bg-white rounded border border-slate-300 p-4 space-y-3 shadow-xs">
+        <div className="border-b border-slate-200 pb-2">
+          <h3 className="font-bold text-sm text-slate-900">DIRECT EMERGENCY HELPLINES</h3>
+          <p className="text-xs text-slate-500">Government emergency response contacts for Meghalaya & North-East Region</p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          {EMERGENCY_HOTLINES.map((line) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs">
+          {EMERGENCY_HOTLINES.map((h, i) => (
             <div
-              key={line.number}
-              className="p-4 bg-slate-50 rounded-xl border border-slate-200/80 flex items-center justify-between gap-3 text-xs"
+              key={i}
+              className="p-3 bg-slate-50 rounded border border-slate-200 flex items-center justify-between"
             >
               <div>
-                <strong className="text-slate-900 font-bold text-sm block">{line.title}</strong>
-                <span className="text-slate-500 text-[11px] block mt-0.5">{line.desc}</span>
+                <span className="font-bold text-slate-900 block">{h.title}</span>
+                <span className="text-[11px] text-slate-500">{h.desc}</span>
               </div>
-              <span className="font-mono text-base font-extrabold text-rose-600 bg-rose-50 border border-rose-200 px-3 py-1.5 rounded-xl">
-                {line.number}
-              </span>
+              <a
+                href={`tel:${h.number}`}
+                className="px-3 py-1 bg-white border border-slate-300 rounded font-mono font-bold text-brand-700 text-xs hover:bg-slate-50 transition-colors shrink-0"
+              >
+                {h.number}
+              </a>
             </div>
           ))}
         </div>

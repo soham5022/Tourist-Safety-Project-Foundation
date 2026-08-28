@@ -5,8 +5,6 @@ import { PageHeader } from '../components/common/PageHeader';
 import { 
   KeyRound, 
   CheckCircle2, 
-  ArrowRight, 
-  Sparkles,
   AlertCircle
 } from 'lucide-react';
 
@@ -27,14 +25,14 @@ export const JoinGroupPage: React.FC = () => {
     if (result.success) {
       setTimeout(() => {
         navigate('/group');
-      }, 1200);
+      }, 1000);
     }
   };
 
   return (
-    <div className="max-w-xl mx-auto space-y-6 py-4">
+    <div className="max-w-xl mx-auto space-y-4 py-2 pb-8">
       <PageHeader
-        title="Join Group Trip"
+        title="Connect to Group Safety Grid"
         subtitle="Enter the Group Trip ID provided by your group leader to join the local peer safety mesh."
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -43,25 +41,25 @@ export const JoinGroupPage: React.FC = () => {
         ]}
       />
 
-      <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-card space-y-6">
+      <div className="bg-white rounded border border-slate-300 p-5 shadow-xs space-y-4">
         {feedback && (
           <div
-            className={`p-4 rounded-xl border text-xs flex items-center gap-3 animate-in fade-in ${
+            className={`p-3 rounded border text-xs flex items-center gap-2.5 ${
               feedback.success
-                ? 'bg-emerald-50 text-emerald-900 border-emerald-200'
-                : 'bg-rose-50 text-rose-900 border-rose-200'
+                ? 'bg-emerald-50 text-emerald-900 border-emerald-300'
+                : 'bg-rose-50 text-rose-900 border-rose-300'
             }`}
           >
             {feedback.success ? (
-              <CheckCircle2 className="w-5 h-5 text-emerald-600 shrink-0" />
+              <CheckCircle2 className="w-4 h-4 text-emerald-600 shrink-0" />
             ) : (
-              <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
             )}
             <div>
               <span className="font-bold block">{feedback.message}</span>
               {feedback.success && (
                 <span className="text-[11px] text-emerald-700">
-                  Redirecting to Group Safety Dashboard...
+                  Connecting to group radar telemetry...
                 </span>
               )}
             </div>
@@ -80,42 +78,39 @@ export const JoinGroupPage: React.FC = () => {
                 value={groupIdInput}
                 onChange={(e) => setGroupIdInput(e.target.value.toUpperCase())}
                 placeholder="e.g. NER-1024"
-                className="w-full px-3.5 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm font-mono font-bold text-slate-900 uppercase focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded text-xs font-mono font-bold text-slate-900 uppercase focus:outline-none focus:border-brand-600"
               />
-              <KeyRound className="w-4 h-4 text-slate-400 absolute right-3.5 top-3.5" />
+              <KeyRound className="w-3.5 h-3.5 text-slate-400 absolute right-3 top-2.5" />
             </div>
-            <span className="text-[11px] text-slate-400 mt-1 block">
+            <span className="text-[10px] text-slate-500 mt-1 block">
               Format: 3-letter prefix followed by 4 digits (e.g. NER-1024)
             </span>
           </div>
 
-          <div className="p-3 bg-brand-50 rounded-xl border border-brand-100 flex items-center justify-between text-brand-900 text-xs">
-            <div className="flex items-center gap-2">
-              <Sparkles className="w-4 h-4 text-brand-600" />
-              <span>Demo Group: <strong>NER-1024</strong> (Meghalaya Adventure)</span>
-            </div>
+          <div className="p-2.5 bg-slate-50 rounded border border-slate-200 flex items-center justify-between text-xs text-slate-700">
+            <span>Demo Group: <strong className="font-mono text-slate-900">NER-1024</strong> (Meghalaya Adventure)</span>
             <button
               type="button"
               onClick={() => setGroupIdInput('NER-1024')}
-              className="text-xs font-bold text-brand-700 underline cursor-pointer"
+              className="text-xs font-bold text-brand-700 hover:underline cursor-pointer"
             >
-              Autofill
+              Use ID
             </button>
           </div>
 
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
             <Link
               to="/group"
-              className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold transition-colors"
+              className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold"
             >
               Cancel
             </Link>
+
             <button
               type="submit"
-              className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 bg-brand-700 hover:bg-brand-600 text-white rounded text-xs font-bold transition-colors shadow-xs cursor-pointer"
             >
-              <span>Join Group Mesh</span>
-              <ArrowRight className="w-4 h-4" />
+              Connect to Group
             </button>
           </div>
         </form>

@@ -19,20 +19,20 @@ export const DemoRoleSwitcher: React.FC = () => {
     else if (role === 'central_admin') navigate('/admin');
   };
 
-  const ROLES: { id: UserRole; label: string; icon: string; name: string }[] = [
-    { id: 'tourist', label: 'Tourist', icon: '👤', name: 'Aarav (T-001)' },
-    { id: 'group_lead', label: 'Group Lead', icon: '🧑✈️', name: 'Rohan (GL-001)' },
-    { id: 'area_officer', label: 'Area Officer', icon: '🛡️', name: 'Insp. Ananya (Shillong)' },
-    { id: 'central_admin', label: 'Central Admin', icon: '👨💼', name: 'Admin (HQ)' },
+  const ROLES: { id: UserRole; label: string; name: string }[] = [
+    { id: 'tourist', label: 'Tourist', name: 'Aarav (T-001)' },
+    { id: 'group_lead', label: 'Group Lead', name: 'Aarav (NER-1024)' },
+    { id: 'area_officer', label: 'Area Police', name: 'Insp. Ananya (Shillong)' },
+    { id: 'central_admin', label: 'Central Admin', name: 'SEOC HQ' },
   ];
 
   return (
-    <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 animate-in slide-in-from-bottom-5">
-      <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/80 rounded-2xl px-3.5 py-2 shadow-2xl flex items-center gap-2 text-white">
-        <div className="flex items-center gap-1.5 pr-2 border-r border-slate-700/80 shrink-0">
-          <span className="w-2 h-2 rounded-full bg-brand-400 animate-pulse" />
-          <span className="text-[10px] font-mono font-extrabold uppercase text-slate-300 hidden sm:inline">
-            DEMO ROLE:
+    <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-50 animate-in fade-in">
+      <div className="bg-slate-900 border border-slate-700 rounded-md px-3 py-1.5 shadow-lg flex items-center gap-2 text-white text-xs">
+        <div className="flex items-center gap-1.5 pr-2 border-r border-slate-700 shrink-0">
+          <span className="w-2 h-2 rounded-full bg-emerald-400" />
+          <span className="text-[10px] font-mono font-bold uppercase text-slate-400 hidden sm:inline">
+            ROLE:
           </span>
         </div>
 
@@ -45,15 +45,14 @@ export const DemoRoleSwitcher: React.FC = () => {
                 key={r.id}
                 type="button"
                 onClick={() => handleSwitch(r.id)}
-                className={`px-2.5 py-1.5 rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer ${
+                className={`px-2 py-1 rounded text-xs font-semibold transition-colors cursor-pointer ${
                   isActive
-                    ? 'bg-brand-600 text-white shadow-md shadow-brand-900 scale-105'
-                    : 'bg-slate-800/80 hover:bg-slate-750 text-slate-300'
+                    ? 'bg-brand-700 text-white font-bold'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
                 }`}
-                title={`Switch to ${r.label} (${r.name})`}
+                title={`Switch view to ${r.label} (${r.name})`}
               >
-                <span>{r.icon}</span>
-                <span className="hidden md:inline">{r.label}</span>
+                <span>{r.label}</span>
               </button>
             );
           })}

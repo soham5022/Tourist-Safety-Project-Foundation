@@ -1,47 +1,69 @@
 import React from 'react';
 import { useApp } from '../../context/AppContext';
 import { SafetyMap } from '../../components/common/SafetyMap';
-import { StatusBadge } from '../../components/common/StatusBadge';
+import { GuardianSimulationBar } from '../../components/common/GuardianSimulationBar';
 import { 
   ShieldAlert, 
   Building2, 
-  FileCheck 
+  FileCheck,
+  Radio,
+  AlertTriangle
 } from 'lucide-react';
 import { Link } from 'react-router-dom';
 
 export const AdminDashboardPage: React.FC = () => {
-  const { tourists, alerts, officers, sectors } = useApp();
+  const { 
+    tourists, 
+    alerts, 
+    officers, 
+    sectors, 
+    groupGuardianIncident,
+    currentGroup
+  } = useApp();
+  
   const activeAlerts = alerts.filter(a => a.status === 'active');
+  const isLossActive = groupGuardianIncident && groupGuardianIncident.status === 'MONITORING';
+  const isSosEscalated = groupGuardianIncident && groupGuardianIncident.status === 'ESCALATED_SOS';
+
+  const leadMember = tourists.find(t => t.id === currentGroup.leaderId || t.role === 'GROUP_LEAD') || tourists[0];
+  const leadLocation = leadMember.lastSynchronizedLocation || leadMember.lastKnownLocation;
+
+  const formatTimer = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+  };
 
   return (
-    <div className="space-y-6">
-      {/* Admin Top Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-slate-800">
-        <div>
-          <div className="flex items-center gap-2.5">
-            <h1 className="text-xl sm:text-2xl font-black text-white tracking-tight">
+    <div className="space-y-4 max-w-6xl mx-auto pb-8">
+      {/* Admin Top Header Card */}
+      <div className="bg-white border border-slate-300 rounded p-4 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="space-y-0.5">
+          <div className="flex items-center gap-2">
+            <h1 className="font-extrabold text-base text-slate-900 tracking-tight">
               CENTRAL TOURIST SAFETY COMMAND
             </h1>
-            <span className="text-xs font-mono font-bold bg-brand-600 text-white px-2.5 py-0.5 rounded-full">
-              REGIONAL HQ (SEOC)
+            <span className="text-slate-400">|</span>
+            <span className="text-xs font-mono font-bold text-slate-800 bg-slate-100 border border-slate-300 px-2 py-0.5 rounded">
+              SEOC REGIONAL HQ
             </span>
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Admin: <strong>System Administrator</strong> (ID #ADM-001) • Multi-Sector Tourist Safety Grid Coverage: North-East Region
+          <p className="text-xs text-slate-500">
+            Region: <strong>North-East India</strong> • Multi-Sector Tourist Safety Grid Coverage: Meghalaya, Assam, Arunachal
           </p>
         </div>
 
         <div className="flex items-center gap-2">
           <Link
             to="/admin/audit"
-            className="px-3.5 py-1.5 bg-slate-800 hover:bg-slate-700 text-emerald-400 border border-slate-700 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5"
+            className="px-2.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded text-xs font-semibold flex items-center gap-1 transition-colors"
           >
-            <FileCheck className="w-3.5 h-3.5" />
+            <FileCheck className="w-3.5 h-3.5 text-slate-600" />
             <span>Audit Hash Chain</span>
           </Link>
           <Link
             to="/admin/officers"
-            className="px-3.5 py-1.5 bg-brand-600 hover:bg-brand-500 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5"
+            className="px-2.5 py-1.5 bg-brand-700 hover:bg-brand-600 text-white rounded text-xs font-bold transition-colors flex items-center gap-1 shadow-xs"
           >
             <Building2 className="w-3.5 h-3.5" />
             <span>Area Officers ({officers.length})</span>
@@ -49,187 +71,203 @@ export const AdminDashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* 6 Summary Macro KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-6 gap-3 sm:gap-4">
-        {/* 1. Total Tourists */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Total Tourists
-          </span>
-          <div className="text-2xl sm:text-3xl font-extrabold text-white font-mono mt-1">
-            48
+      {/* GROUP GUARDIAN CONNECTIVITY MONITOR (Task 13 Requirement) */}
+      <div className="bg-white border border-slate-300 rounded p-4 space-y-3 shadow-xs">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+          <div className="flex items-center gap-2">
+            <Radio className="w-4 h-4 text-brand-700" />
+            <h3 className="font-bold text-sm text-slate-900">GROUP CONNECTIVITY MONITOR</h3>
           </div>
-          <span className="text-[10px] text-slate-400 mt-1">Across 5 Sectors</span>
+          <span className="font-mono text-[11px] text-slate-500">12 Active Groups Grid Telemetry</span>
         </div>
 
-        {/* 2. Total Groups */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-            Total Groups
-          </span>
-          <div className="text-2xl sm:text-3xl font-extrabold text-brand-400 font-mono mt-1">
-            12
+        {/* 4 Connectivity State Boxes */}
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-1">
+            <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">NOMINAL (ALL ONLINE)</span>
+            <div className="text-xl font-bold font-mono text-emerald-700">
+              {isLossActive || isSosEscalated ? '11 Groups' : '12 Groups'}
+            </div>
+            <span className="text-[10px] text-slate-500">10s heartbeat OK</span>
           </div>
-          <span className="text-[10px] text-emerald-400 mt-1">10 Nominal • 2 High Risk</span>
+
+          <div className="p-3 bg-slate-50 border border-slate-200 rounded space-y-1">
+            <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">PARTIAL LOSS (1-4 OFFLINE)</span>
+            <div className="text-xl font-bold font-mono text-amber-700">
+              {groupGuardianIncident?.status === 'PARTIALLY_RESTORED' ? '1 Group' : '0 Groups'}
+            </div>
+            <span className="text-[10px] text-slate-500">Mesh relay active</span>
+          </div>
+
+          <div className={`p-3 border rounded space-y-1 ${
+            isLossActive ? 'bg-rose-50 border-rose-300' : 'bg-slate-50 border-slate-200'
+          }`}>
+            <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">TOTAL LOSS (5/5 OFFLINE)</span>
+            <div className={`text-xl font-bold font-mono ${isLossActive ? 'text-rose-700' : 'text-slate-700'}`}>
+              {isLossActive ? '1 Group (NER-1024)' : '0 Groups'}
+            </div>
+            <span className="text-[10px] text-slate-500">10-min countdown</span>
+          </div>
+
+          <div className={`p-3 border rounded space-y-1 ${
+            isSosEscalated ? 'bg-rose-100 border-rose-400' : 'bg-slate-50 border-slate-200'
+          }`}>
+            <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">ESCALATED AUTO SOS</span>
+            <div className={`text-xl font-bold font-mono ${isSosEscalated ? 'text-rose-700' : 'text-slate-700'}`}>
+              {isSosEscalated ? '1 Group (NER-1024)' : '0 Groups'}
+            </div>
+            <span className="text-[10px] text-slate-500">Police dispatched</span>
+          </div>
         </div>
 
-        {/* 3. Active Alerts */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-rose-400">
-            Active Alerts
-          </span>
-          <div className="text-2xl sm:text-3xl font-extrabold text-rose-500 font-mono mt-1">
-            {activeAlerts.length}
+        {/* Serious Operational Alert if Group Guardian incident is active */}
+        {groupGuardianIncident && (
+          <div className="p-3.5 bg-slate-50 border border-slate-300 rounded text-xs space-y-2">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span className="font-bold text-slate-900 flex items-center gap-1.5">
+                <ShieldAlert className="w-4 h-4 text-rose-600" />
+                GROUP CONNECTIVITY LOSS INCIDENT: GROUP {groupGuardianIncident.groupId}
+              </span>
+              <span className="font-mono text-[10px] font-bold text-rose-800 bg-rose-50 border border-rose-200 px-2 py-0.5 rounded">
+                STATUS: {groupGuardianIncident.status}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+              <div>
+                <span className="text-slate-500 block">Travelers Affected:</span>
+                <strong className="text-slate-900">5 / 5 Members Offline</strong>
+              </div>
+              <div>
+                <span className="text-slate-500 block">Last Sync Fix:</span>
+                <strong className="font-mono text-slate-900">{leadLocation.latitude.toFixed(6)}, {leadLocation.longitude.toFixed(6)}</strong>
+              </div>
+              <div>
+                <span className="text-slate-500 block">Nearest Help Desk:</span>
+                <strong className="text-slate-900">{groupGuardianIncident.nearestResponseCenter?.name}</strong>
+              </div>
+              <div>
+                <span className="text-slate-500 block">Recovery Window:</span>
+                <strong className="font-mono text-amber-800">{formatTimer(groupGuardianIncident.remainingSeconds)} remaining</strong>
+              </div>
+            </div>
           </div>
-          <span className="text-[10px] text-rose-400/80 mt-1">1 Panic • 1 Zone Breach</span>
+        )}
+      </div>
+
+      {/* 4 Summary Regional KPI Stats */}
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-3 text-xs">
+        <div className="bg-white border border-slate-300 rounded p-3 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">ACTIVE GROUPS</span>
+          <div className="text-2xl font-bold font-mono text-slate-900">12</div>
+          <span className="text-[10px] text-slate-500">Across 4 sectors</span>
         </div>
 
-        {/* 4. High-Risk Groups */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">
-            High-Risk Groups
-          </span>
-          <div className="text-2xl sm:text-3xl font-extrabold text-amber-400 font-mono mt-1">
-            2
-          </div>
-          <span className="text-[10px] text-amber-400/80 mt-1">NER-1024, NER-1145</span>
+        <div className="bg-white border border-slate-300 rounded p-3 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">TRACKED TOURISTS</span>
+          <div className="text-2xl font-bold font-mono text-slate-900">58</div>
+          <span className="text-[10px] text-slate-500">10s heartbeat</span>
         </div>
 
-        {/* 5. Active Officers */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400">
-            Active Officers
-          </span>
-          <div className="text-2xl sm:text-3xl font-extrabold text-sky-400 font-mono mt-1">
-            {officers.length}
-          </div>
-          <span className="text-[10px] text-slate-400 mt-1">Deployed on Field</span>
+        <div className="bg-white border border-slate-300 rounded p-3 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase text-rose-700 block">ACTIVE INCIDENTS</span>
+          <div className="text-2xl font-bold font-mono text-rose-700">{activeAlerts.length}</div>
+          <span className="text-[10px] text-slate-500">Cross-sector queue</span>
         </div>
 
-        {/* 6. Incidents Today */}
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-4 shadow-lg flex flex-col justify-between">
-          <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
-            Incidents Today
-          </span>
-          <div className="text-2xl sm:text-3xl font-extrabold text-emerald-400 font-mono mt-1">
-            5
-          </div>
-          <span className="text-[10px] text-emerald-400 mt-1">Resolved by Officers</span>
+        <div className="bg-white border border-slate-300 rounded p-3 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase text-brand-700 block">AREA OFFICERS</span>
+          <div className="text-2xl font-bold font-mono text-brand-700">{officers.length}</div>
+          <span className="text-[10px] text-slate-500">Sector posts active</span>
+        </div>
+
+        <div className="bg-white border border-slate-300 rounded p-3 space-y-1">
+          <span className="text-[10px] font-mono font-bold uppercase text-emerald-700 block">AUDIT HASH CHAIN</span>
+          <div className="text-2xl font-bold font-mono text-emerald-700">100%</div>
+          <span className="text-[10px] text-slate-500">Tamper-evident</span>
         </div>
       </div>
 
-      {/* REGIONAL SECTORS OVERVIEW CARDS (Task 13 Requirement) */}
-      <div className="space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
-            REGIONAL SECTORS SAFETY OVERVIEW (NORTH-EAST INDIA):
-          </h2>
-          <span className="text-[11px] text-slate-500">Live Satellite & BLE Mesh Telemetry</span>
-        </div>
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
-          {sectors.map((sec) => (
-            <div
-              key={sec.id}
-              className={`p-4 rounded-2xl border transition-all space-y-2.5 ${
-                sec.status === 'danger'
-                  ? 'bg-rose-950/30 border-rose-800 shadow-md shadow-rose-950/40'
-                  : sec.status === 'caution'
-                  ? 'bg-amber-950/30 border-amber-800 shadow-md shadow-amber-950/40'
-                  : 'bg-slate-900 border-slate-800'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <h3 className="font-extrabold text-sm text-white truncate">{sec.name}</h3>
-                <StatusBadge status={sec.status} size="sm" pulse={sec.status === 'danger'} />
-              </div>
-
-              <div className="text-xs space-y-1 text-slate-400">
-                <div className="flex justify-between">
-                  <span>Groups / Tourists:</span>
-                  <span className="font-mono font-bold text-white">{sec.activeGroups} Grp • {sec.activeTourists} Pax</span>
-                </div>
-                <div className="flex justify-between">
-                  <span>Area Officer:</span>
-                  <span className="font-bold text-slate-200 truncate">{sec.assignedOfficerName.replace('Inspector ', '').replace('Sub-Inspector ', '')}</span>
-                </div>
-              </div>
-
-              <div className="text-[10px] text-slate-500 font-mono pt-1 border-t border-slate-800">
-                {sec.lastTelemetry}
-              </div>
-            </div>
-          ))}
-        </div>
+      {/* Regional Safety Grid Map (Dominant Centerpiece) */}
+      <div className="bg-white border border-slate-300 rounded overflow-hidden shadow-xs">
+        <SafetyMap
+          tourists={tourists}
+          height="h-96 sm:h-[440px]"
+        />
       </div>
 
-      {/* Main Grid: Regional Map (7 cols) + Cross-Sector Incidents (5 cols) */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column (7 cols): Full Regional Map */}
-        <div className="lg:col-span-7 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
-              <h3 className="font-extrabold text-sm text-white">REGIONAL COMMAND RADAR GRID</h3>
-            </div>
-            <span className="text-xs font-mono text-slate-400">5 Active Sectors</span>
+      {/* REGIONAL SECTOR STATUS TABLE (Task 12 Requirement) */}
+      <div className="bg-white border border-slate-300 rounded p-4 space-y-3 shadow-xs">
+        <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
+          <div className="flex items-center gap-2">
+            <Building2 className="w-4 h-4 text-slate-700" />
+            <h3 className="font-bold text-sm text-slate-900">REGIONAL SECTOR STATUS OVERVIEW</h3>
           </div>
-
-          <SafetyMap
-            tourists={tourists}
-            height="h-96"
-          />
+          <span className="text-xs text-slate-500 font-mono">SEOC Multi-Sector Grid Matrix</span>
         </div>
 
-        {/* Right Column (5 cols): Active Regional Incidents Queue */}
-        <div className="lg:col-span-5 bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg space-y-4">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-            <div className="flex items-center gap-2">
-              <ShieldAlert className="w-5 h-5 text-rose-500" />
-              <h3 className="font-extrabold text-sm text-white">CROSS-SECTOR INCIDENT QUEUE</h3>
-            </div>
-            <span className="text-xs font-mono font-bold text-rose-400">
-              {activeAlerts.length} Active
-            </span>
-          </div>
-
-          <div className="space-y-3 overflow-y-auto max-h-[380px] pr-1">
-            {activeAlerts.map((al) => {
-              const isPanic = al.type === 'sos' || al.type === 'panic_offline';
-
-              return (
-                <div
-                  key={al.id}
-                  className={`p-3.5 rounded-xl border transition-all text-xs space-y-2 ${
-                    isPanic
-                      ? 'bg-rose-950/40 border-rose-600/60 shadow-md shadow-rose-950/40'
-                      : 'bg-slate-850 border-slate-800'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className={`px-2 py-0.5 rounded text-[10px] font-mono font-bold uppercase ${
-                      isPanic ? 'bg-rose-600 text-white animate-pulse' : 'bg-amber-600 text-white'
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs text-left border-collapse">
+            <thead>
+              <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-mono uppercase font-bold text-slate-600">
+                <th className="py-2 px-3">Sector Name</th>
+                <th className="py-2 px-3">Region / State</th>
+                <th className="py-2 px-3">Active Groups</th>
+                <th className="py-2 px-3">Tracked Tourists</th>
+                <th className="py-2 px-3">Assigned Command Officer</th>
+                <th className="py-2 px-3">Telemetry Health</th>
+                <th className="py-2 px-3 text-right">Operational Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {sectors.map((sec) => (
+                <tr key={sec.id} className="hover:bg-slate-50 transition-colors">
+                  <td className="py-2.5 px-3 font-bold text-slate-900">
+                    {sec.name}
+                  </td>
+                  <td className="py-2.5 px-3 text-slate-600">
+                    {sec.region}
+                  </td>
+                  <td className="py-2.5 px-3 font-mono font-bold text-slate-900">
+                    {sec.activeGroups}
+                  </td>
+                  <td className="py-2.5 px-3 font-mono text-slate-700">
+                    {sec.activeTourists}
+                  </td>
+                  <td className="py-2.5 px-3 text-slate-700">
+                    {sec.assignedOfficerName}
+                  </td>
+                  <td className="py-2.5 px-3 font-mono text-[11px] text-emerald-700 font-semibold">
+                    10s Heartbeat OK
+                  </td>
+                  <td className="py-2.5 px-3 text-right">
+                    <span className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded ${
+                      sec.status === 'safe'
+                        ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
+                        : sec.status === 'caution'
+                        ? 'bg-amber-50 text-amber-800 border border-amber-200'
+                        : 'bg-rose-50 text-rose-800 border border-rose-200'
                     }`}>
-                      {isPanic ? '🆘 PANIC' : al.type.replace(/_/g, ' ')}
+                      {sec.status.toUpperCase()}
                     </span>
-                    <span className="font-mono text-[10px] text-slate-400">
-                      {new Date(al.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-
-                  <p className="text-slate-200 text-xs font-medium line-clamp-2">
-                    {al.message}
-                  </p>
-
-                  <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1 border-t border-slate-800">
-                    <span>Sector: <strong className="text-white">{al.assignedArea || 'Shillong Sector'}</strong></span>
-                    <span>Officer: <strong className="text-brand-400">{al.assignedOfficerName || 'Inspector Ananya Singh'}</strong></span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
+      </div>
+
+      {/* EVALUATOR / PROTOTYPE DEMONSTRATION CONTROLS (Central Admin & Evaluators Only) */}
+      <div className="bg-slate-900 border border-slate-800 rounded p-4 text-white space-y-3">
+        <div className="flex items-center justify-between border-b border-slate-800 pb-2">
+          <span className="font-bold text-xs text-amber-400 font-mono flex items-center gap-1.5">
+            <AlertTriangle className="w-3.5 h-3.5" />
+            ⚠️ PROTOTYPE DEMONSTRATION CONTROLS (Central Admin & Evaluators Only)
+          </span>
+          <span className="text-[10px] text-slate-400 font-mono">Isolated testing harness</span>
+        </div>
+        <GuardianSimulationBar />
       </div>
     </div>
   );

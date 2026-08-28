@@ -3,17 +3,8 @@ import { useNavigate, Link } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { PageHeader } from '../components/common/PageHeader';
 import { 
-  Users, 
-  MapPin, 
-  Calendar, 
-  Phone, 
   CheckCircle2, 
-  Copy, 
-  Share2, 
-  ArrowRight, 
-  PlusCircle, 
-  Sparkles,
-  ShieldCheck
+  Copy
 } from 'lucide-react';
 
 export const CreateGroupPage: React.FC = () => {
@@ -51,23 +42,11 @@ export const CreateGroupPage: React.FC = () => {
     }
   };
 
-  const handleShare = () => {
-    if (navigator.share && createdGroupId) {
-      navigator.share({
-        title: `Join my Tourist Safety Group: ${createdGroupId}`,
-        text: `Join our ${tripName} safety group using Group ID: ${createdGroupId}`,
-        url: window.location.origin + '/group/join',
-      }).catch(() => handleCopy());
-    } else {
-      handleCopy();
-    }
-  };
-
   return (
-    <div className="max-w-2xl mx-auto space-y-6 py-4">
+    <div className="max-w-2xl mx-auto space-y-4 py-2 pb-8">
       <PageHeader
-        title="Create Group Trip"
-        subtitle="Establish a new peer-monitored tourist group with relative proximity radar and beacon synchronization."
+        title="Register Travel Group"
+        subtitle="Establish a new peer-monitored tourist group with proximity radar and offline beacon synchronization."
         breadcrumbs={[
           { label: 'Home', href: '/' },
           { label: 'Group Hub', href: '/group' },
@@ -76,193 +55,141 @@ export const CreateGroupPage: React.FC = () => {
       />
 
       {createdGroupId ? (
-        /* Success Screen (Task 4 Requirement) */
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-card text-center space-y-6 animate-in fade-in zoom-in-95 duration-200">
-          <div className="w-16 h-16 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto shadow-sm">
-            <CheckCircle2 className="w-10 h-10" />
+        <div className="bg-white rounded border border-slate-300 p-6 shadow-xs text-center space-y-4">
+          <div className="w-12 h-12 rounded bg-emerald-100 text-emerald-800 flex items-center justify-center mx-auto">
+            <CheckCircle2 className="w-6 h-6" />
           </div>
 
-          <div className="space-y-2">
-            <h3 className="text-xl font-extrabold text-slate-900">
-              Group created successfully!
+          <div className="space-y-1">
+            <h3 className="text-base font-bold text-slate-900">
+              Group Registered Successfully
             </h3>
             <p className="text-xs text-slate-500 max-w-md mx-auto">
-              Your group trip has been registered on the North-East Region safety mesh. Share this Group ID with your co-travelers to connect.
+              Your group trip has been registered in the North-East Region Safety Grid. Share this Group ID with your co-travelers to connect.
             </p>
           </div>
 
-          {/* Group ID Display Box */}
-          <div className="p-6 bg-slate-900 text-white rounded-xl max-w-sm mx-auto shadow-md space-y-2">
-            <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-slate-400">
+          <div className="p-4 bg-slate-900 text-white rounded max-w-xs mx-auto space-y-1">
+            <span className="text-[10px] font-mono font-bold uppercase text-slate-400">
               Assigned Group ID
             </span>
-            <div className="text-3xl font-extrabold font-mono text-emerald-400 tracking-wider">
+            <div className="text-2xl font-bold font-mono text-emerald-400">
               {createdGroupId}
             </div>
-            <span className="text-[11px] text-slate-400 block">{tripName} • {destination}</span>
           </div>
 
-          {/* Action Buttons */}
-          <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <div className="flex justify-center gap-2 pt-2">
             <button
+              type="button"
               onClick={handleCopy}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
+              className="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300 rounded text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
             >
-              <Copy className="w-3.5 h-3.5 text-brand-600" />
-              <span>{copied ? 'Copied to Clipboard!' : 'Copy Group ID'}</span>
+              <Copy className="w-3.5 h-3.5" />
+              <span>{copied ? 'Copied' : 'Copy ID'}</span>
             </button>
 
             <button
-              onClick={handleShare}
-              className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold text-xs transition-colors flex items-center gap-1.5 cursor-pointer shadow-xs"
-            >
-              <Share2 className="w-3.5 h-3.5 text-sky-600" />
-              <span>Share Group ID</span>
-            </button>
-
-            <button
+              type="button"
               onClick={() => navigate('/group')}
-              className="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition-all flex items-center gap-1.5 shadow-sm cursor-pointer"
+              className="px-4 py-2 bg-brand-700 hover:bg-brand-600 text-white rounded text-xs font-bold transition-colors cursor-pointer"
             >
-              <span>Go to Group Safety</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              Open Group Radar
             </button>
           </div>
         </div>
       ) : (
-        /* Create Group Form */
-        <div className="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 shadow-card space-y-6">
-          <form onSubmit={handleSubmit} className="space-y-4 text-xs">
+        <form onSubmit={handleSubmit} className="bg-white rounded border border-slate-300 p-5 shadow-xs space-y-4 text-xs">
+          <div className="border-b border-slate-200 pb-2">
+            <h3 className="font-bold text-sm text-slate-900">Group Registration Parameters</h3>
+            <p className="text-xs text-slate-500">Provide trip itinerary parameters for local police post clearance</p>
+          </div>
+
+          <div className="space-y-3">
             <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Trip Name
-              </label>
-              <div className="relative">
-                <input
-                  type="text"
-                  required
-                  value={tripName}
-                  onChange={(e) => setTripName(e.target.value)}
-                  placeholder="e.g. Meghalaya Adventure"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-                />
-                <Sparkles className="w-4 h-4 text-slate-400 absolute right-3 top-3" />
-              </div>
+              <label className="font-semibold text-slate-700 block mb-1">Trip Name</label>
+              <input
+                type="text"
+                value={tripName}
+                onChange={(e) => setTripName(e.target.value)}
+                required
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded text-xs text-slate-900 focus:outline-none focus:border-brand-600"
+              />
             </div>
 
-            <div>
-              <label className="block font-semibold text-slate-700 mb-1">
-                Destination / Region
-              </label>
-              <div className="relative">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="font-semibold text-slate-700 block mb-1">Destination</label>
                 <input
                   type="text"
-                  required
                   value={destination}
                   onChange={(e) => setDestination(e.target.value)}
-                  placeholder="e.g. Meghalaya (Shillong & Cherrapunji)"
-                  className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
+                  required
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded text-xs text-slate-900 focus:outline-none focus:border-brand-600"
                 />
-                <MapPin className="w-4 h-4 text-slate-400 absolute right-3 top-3" />
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Start Date
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    required
-                    value={startDate}
-                    onChange={(e) => setStartDate(e.target.value)}
-                    placeholder="26 Aug 2026"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-                  />
-                  <Calendar className="w-4 h-4 text-slate-400 absolute right-3 top-3" />
-                </div>
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  End Date
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    required
-                    value={endDate}
-                    onChange={(e) => setEndDate(e.target.value)}
-                    placeholder="30 Aug 2026"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-                  />
-                  <Calendar className="w-4 h-4 text-slate-400 absolute right-3 top-3" />
-                </div>
+                <label className="font-semibold text-slate-700 block mb-1">Max Travelers</label>
+                <input
+                  type="number"
+                  min="2"
+                  max="50"
+                  value={maxMembers}
+                  onChange={(e) => setMaxMembers(parseInt(e.target.value, 10))}
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded text-xs text-slate-900 focus:outline-none focus:border-brand-600 font-mono"
+                />
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Maximum Members
-                </label>
-                <div className="relative">
-                  <input
-                    type="number"
-                    min={2}
-                    max={20}
-                    value={maxMembers}
-                    onChange={(e) => setMaxMembers(Number(e.target.value))}
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-                  />
-                  <Users className="w-4 h-4 text-slate-400 absolute right-3 top-3" />
-                </div>
+                <label className="font-semibold text-slate-700 block mb-1">Start Date</label>
+                <input
+                  type="text"
+                  value={startDate}
+                  onChange={(e) => setStartDate(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded text-xs text-slate-900 focus:outline-none focus:border-brand-600"
+                />
               </div>
 
               <div>
-                <label className="block font-semibold text-slate-700 mb-1">
-                  Emergency Contact
-                </label>
-                <div className="relative">
-                  <input
-                    type="text"
-                    required
-                    value={emergencyContact}
-                    onChange={(e) => setEmergencyContact(e.target.value)}
-                    placeholder="+91 98111 22334"
-                    className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-200 rounded-lg text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-                  />
-                  <Phone className="w-4 h-4 text-slate-400 absolute right-3 top-3" />
-                </div>
+                <label className="font-semibold text-slate-700 block mb-1">End Date</label>
+                <input
+                  type="text"
+                  value={endDate}
+                  onChange={(e) => setEndDate(e.target.value)}
+                  className="w-full px-3 py-2 bg-white border border-slate-300 rounded text-xs text-slate-900 focus:outline-none focus:border-brand-600"
+                />
               </div>
             </div>
 
-            <div className="p-3 bg-slate-50 rounded-xl border border-slate-200 flex items-start gap-2.5 text-slate-600">
-              <ShieldCheck className="w-4 h-4 text-brand-600 shrink-0 mt-0.5" />
-              <span className="text-[11px] leading-relaxed">
-                Creating this group establishes a cryptographic leader node and enables offline peer beaconing for all connected members.
-              </span>
+            <div>
+              <label className="font-semibold text-slate-700 block mb-1">Emergency Contact Number</label>
+              <input
+                type="text"
+                value={emergencyContact}
+                onChange={(e) => setEmergencyContact(e.target.value)}
+                className="w-full px-3 py-2 bg-white border border-slate-300 rounded text-xs text-slate-900 focus:outline-none focus:border-brand-600 font-mono"
+              />
             </div>
+          </div>
 
-            <div className="flex items-center justify-end gap-3 pt-2">
-              <Link
-                to="/group"
-                className="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold transition-colors"
-              >
-                Cancel
-              </Link>
-              <button
-                type="submit"
-                className="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer"
-              >
-                <PlusCircle className="w-4 h-4" />
-                <span>Create & Register Group</span>
-              </button>
-            </div>
-          </form>
-        </div>
+          <div className="pt-2 border-t border-slate-200 flex items-center justify-end gap-2">
+            <Link
+              to="/group"
+              className="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold"
+            >
+              Cancel
+            </Link>
+
+            <button
+              type="submit"
+              className="px-4 py-2 bg-brand-700 hover:bg-brand-600 text-white rounded text-xs font-bold transition-colors shadow-xs cursor-pointer"
+            >
+              Register & Create Group
+            </button>
+          </div>
+        </form>
       )}
     </div>
   );

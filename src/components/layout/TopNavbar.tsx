@@ -11,9 +11,8 @@ import {
   LogOut, 
   ChevronDown, 
   AlertCircle,
-  CheckCircle2,
-  Users,
-  Building2
+  Building2,
+  Users
 } from 'lucide-react';
 import type { UserRole } from '../../types';
 
@@ -29,7 +28,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar }) => {
     alerts, 
     isSosActive, 
     triggerSOS, 
-    dismissSOS 
+    dismissSOS,
+    currentGroup
   } = useApp();
   
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -56,101 +56,125 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar }) => {
     else if (role === 'central_admin') navigate('/admin');
   };
 
+  const roleLabelMap: Record<UserRole, { title: string; badge: string }> = {
+    tourist: { title: 'Tourist Portal', badge: 'TOURIST' },
+    group_lead: { title: 'Group Lead Console', badge: 'GROUP LEAD' },
+    area_officer: { title: 'Area Police Command', badge: 'AREA OFFICER' },
+    central_admin: { title: 'Central SEOC Command', badge: 'ADMIN' },
+    authority: { title: 'Authority Command', badge: 'AUTHORITY' },
+  };
+
+  const currentRoleInfo = roleLabelMap[userRole] || { title: 'Safety Portal', badge: 'USER' };
+
   return (
-    <header className="sticky top-0 z-30 h-16 bg-white border-b border-slate-200/90 px-4 sm:px-6 flex items-center justify-between shadow-xs">
-      {/* Left side: Hamburger & Title context */}
+    <header className="sticky top-0 z-30 h-14 bg-slate-900 border-b border-slate-800 px-3 sm:px-5 flex items-center justify-between text-slate-100 shadow-sm">
+      {/* Left side: Hamburger & Institutional Brand Header */}
       <div className="flex items-center gap-3">
         <button
+          type="button"
           onClick={onToggleSidebar}
-          className="p-2 -ml-2 rounded-lg text-slate-600 hover:bg-slate-100 lg:hidden cursor-pointer"
+          className="p-1.5 rounded-md text-slate-300 hover:bg-slate-800 lg:hidden cursor-pointer"
           aria-label="Toggle Navigation"
         >
           <Menu className="w-5 h-5" />
         </button>
 
-        <div className="hidden md:flex items-center gap-2 text-xs text-slate-500 font-medium">
-          <span className="flex h-2 w-2 relative">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-          </span>
-          <span className="font-semibold text-slate-800">State Tourism Safety Grid</span>
-          <span className="text-slate-300">•</span>
-          <span>NER Operations Cell</span>
+        <div className="flex items-center gap-2.5">
+          <div className="w-7 h-7 rounded bg-brand-700 text-white flex items-center justify-center font-black text-xs tracking-wider border border-brand-500/40">
+            A
+          </div>
+          <div>
+            <div className="flex items-center gap-1.5 leading-tight">
+              <span className="font-extrabold text-sm tracking-tight text-white">ASTRA</span>
+              <span className="text-slate-500 font-normal text-xs">|</span>
+              <span className="text-xs font-semibold text-slate-300">{currentRoleInfo.title}</span>
+            </div>
+            <p className="text-[10px] text-slate-400 font-mono hidden sm:block">
+              State Tourism Safety Grid • NER Operations Cell
+            </p>
+          </div>
         </div>
       </div>
 
-      {/* Center/Right controls: Offline Switcher, SOS Quick Button, Notifications, Profile */}
-      <div className="flex items-center gap-2.5 sm:gap-3.5">
+      {/* Right controls: Network State, Emergency Button, Alerts, Active User Profile */}
+      <div className="flex items-center gap-2 sm:gap-3">
         {/* Offline Indicator & Toggle */}
         <OfflineIndicator showToggle={true} compact={true} />
 
-        {/* SOS Emergency Button */}
+        {/* Emergency SOS Button */}
         <button
+          type="button"
           onClick={handleSosClick}
-          className={`px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 transition-all shadow-sm cursor-pointer ${
+          className={`px-3 py-1 rounded text-xs font-bold flex items-center gap-1.5 transition-all cursor-pointer ${
             isSosActive
-              ? 'bg-rose-600 hover:bg-rose-700 text-white animate-pulse ring-2 ring-rose-400'
-              : 'bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 hover:border-rose-300'
+              ? 'bg-rose-600 text-white animate-pulse'
+              : 'bg-rose-950 text-rose-300 border border-rose-800 hover:bg-rose-900'
           }`}
           title={isSosActive ? 'Click to Cancel Active SOS' : 'Click to Trigger Emergency SOS'}
         >
-          <ShieldAlert className="w-4 h-4 text-rose-600" />
-          <span className="hidden sm:inline">{isSosActive ? 'SOS ACTIVE (CANCEL)' : 'QUICK SOS'}</span>
-          <span className="sm:hidden">{isSosActive ? 'SOS!' : 'SOS'}</span>
+          <ShieldAlert className="w-3.5 h-3.5" />
+          <span>{isSosActive ? 'SOS ACTIVE (CANCEL)' : 'EMERGENCY SOS'}</span>
         </button>
 
-        {/* Notifications Dropdown */}
+        {/* Live Alerts Dropdown */}
         <div className="relative">
           <button
+            type="button"
             onClick={() => {
               setShowNotifications(!showNotifications);
               setShowProfileMenu(false);
             }}
-            className="relative p-2 rounded-lg text-slate-600 hover:bg-slate-100 border border-slate-200/80 transition-colors cursor-pointer"
-            aria-label="View notifications"
+            className="relative p-1.5 rounded text-slate-300 hover:bg-slate-800 border border-slate-700 transition-colors cursor-pointer"
+            aria-label="View incidents"
           >
             <Bell className="w-4 h-4" />
             {unreadAlerts.length > 0 && (
-              <span className="absolute -top-1 -right-1 w-4 h-4 bg-rose-600 text-white text-[9px] font-bold rounded-full flex items-center justify-center shadow-xs animate-pulse">
+              <span className="absolute -top-1 -right-1 w-4 h-4 bg-rose-600 text-white text-[9px] font-bold rounded-full flex items-center justify-center">
                 {unreadAlerts.length}
               </span>
             )}
           </button>
 
           {showNotifications && (
-            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-white rounded-xl shadow-elevated border border-slate-200 p-3 z-50 animate-in fade-in slide-in-from-top-2 duration-150">
-              <div className="flex items-center justify-between pb-2 border-b border-slate-100">
-                <span className="font-semibold text-xs text-slate-900 flex items-center gap-1.5">
-                  <AlertCircle className="w-4 h-4 text-slate-500" />
-                  Live Incident Notifications ({unreadAlerts.length})
+            <div className="absolute right-0 mt-2 w-80 sm:w-96 bg-slate-900 border border-slate-800 rounded-lg shadow-xl p-3 z-50 animate-in fade-in">
+              <div className="flex items-center justify-between pb-2 border-b border-slate-800">
+                <span className="font-bold text-xs text-white flex items-center gap-1.5">
+                  <AlertCircle className="w-3.5 h-3.5 text-slate-400" />
+                  Live Incident Queue ({unreadAlerts.length})
                 </span>
                 <Link
                   to="/alerts"
                   onClick={() => setShowNotifications(false)}
-                  className="text-xs text-brand-600 hover:underline font-medium"
+                  className="text-xs text-brand-400 hover:underline font-semibold"
                 >
                   View All
                 </Link>
               </div>
 
-              <div className="mt-2 space-y-2 max-h-72 overflow-y-auto">
+              <div className="mt-2 space-y-1.5 max-h-72 overflow-y-auto">
                 {unreadAlerts.length === 0 ? (
-                  <p className="text-xs text-slate-500 text-center py-4">No active incidents</p>
+                  <p className="text-xs text-slate-400 text-center py-4">No active incidents in queue</p>
                 ) : (
-                  unreadAlerts.slice(0, 3).map((alert) => (
+                  unreadAlerts.slice(0, 4).map((alert) => (
                     <div
                       key={alert.id}
-                      className="p-2.5 rounded-lg bg-slate-50 border border-slate-200 text-xs space-y-1"
+                      className="p-2.5 rounded bg-slate-800/80 border border-slate-700/80 text-xs space-y-1 hover:border-slate-600 transition-colors cursor-pointer"
+                      onClick={() => {
+                        setShowNotifications(false);
+                        navigate('/alerts');
+                      }}
                     >
                       <div className="flex items-center justify-between">
-                        <span className="font-bold text-slate-800 uppercase text-[10px] text-rose-600">
-                          {alert.type}
+                        <span className={`px-1.5 py-0.2 rounded text-[9px] font-mono font-bold uppercase ${
+                          alert.severity === 'danger' ? 'bg-rose-950 text-rose-300 border border-rose-800' : 'bg-amber-950 text-amber-300 border border-amber-800'
+                        }`}>
+                          {alert.type.replace(/_/g, ' ')}
                         </span>
-                        <span className="text-[10px] text-slate-400">
+                        <span className="text-[10px] font-mono text-slate-400">
                           {new Date(alert.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                         </span>
                       </div>
-                      <p className="text-slate-700 line-clamp-2">{alert.message}</p>
+                      <p className="text-slate-200 text-[11px] font-medium line-clamp-1">{alert.message}</p>
                     </div>
                   ))
                 )}
@@ -159,107 +183,107 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({ onToggleSidebar }) => {
           )}
         </div>
 
-        {/* User Profile / Role Selector */}
+        {/* User Identity & Role Switcher */}
         <div className="relative">
           <button
+            type="button"
             onClick={() => {
               setShowProfileMenu(!showProfileMenu);
               setShowNotifications(false);
             }}
-            className="flex items-center gap-2 p-1.5 pl-2 rounded-lg hover:bg-slate-100 border border-slate-200/80 transition-colors cursor-pointer"
+            className="flex items-center gap-2 p-1.5 rounded hover:bg-slate-800 border border-slate-700 transition-colors cursor-pointer"
           >
-            <div className="w-7 h-7 rounded-full bg-brand-700 text-white flex items-center justify-center text-xs font-bold shadow-xs">
-              {currentUser.role === 'tourist' ? 'AS' : currentUser.role === 'group_lead' ? 'RM' : currentUser.role === 'area_officer' ? 'POL' : 'ADM'}
+            <div className="w-6 h-6 rounded bg-slate-700 text-slate-200 flex items-center justify-center font-bold text-xs">
+              <User className="w-3.5 h-3.5" />
             </div>
-            <div className="hidden md:flex flex-col text-left">
-              <span className="text-xs font-semibold text-slate-800 line-clamp-1">
-                {currentUser.name}
-              </span>
-              <span className="text-[10px] text-slate-500 capitalize">
-                {currentUser.role.replace('_', ' ')}
-              </span>
+            <div className="text-left hidden md:block leading-tight">
+              <div className="font-bold text-xs text-white truncate max-w-[120px]">{currentUser.name}</div>
+              <div className="text-[9px] font-mono text-slate-400">{currentRoleInfo.badge}</div>
             </div>
-            <ChevronDown className="w-3.5 h-3.5 text-slate-400" />
+            <ChevronDown className="w-3 h-3 text-slate-400" />
           </button>
 
           {showProfileMenu && (
-            <div className="absolute right-0 mt-2 w-60 bg-white rounded-xl shadow-elevated border border-slate-200 p-2 z-50 text-xs animate-in fade-in slide-in-from-top-2 duration-150">
-              <div className="px-3 py-2 border-b border-slate-100">
-                <p className="font-bold text-slate-900 truncate">
-                  {currentUser.name}
-                </p>
-                <p className="text-slate-500 text-[11px] font-mono">
-                  {currentUser.id} • {currentUser.assignedArea || currentUser.groupId || 'NER Grid'}
-                </p>
+            <div className="absolute right-0 mt-2 w-64 bg-slate-900 border border-slate-800 rounded-lg shadow-xl p-2 z-50 animate-in fade-in">
+              <div className="p-2 border-b border-slate-800 mb-1.5">
+                <div className="font-bold text-xs text-white">{currentUser.name}</div>
+                <div className="text-[10px] font-mono text-slate-400">ID: {currentUser.id} • Group: {currentGroup.id}</div>
               </div>
 
-              <div className="py-1">
-                <p className="px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                  Switch Demo Role
-                </p>
+              <div className="space-y-1">
+                <span className="text-[9px] font-mono font-bold uppercase tracking-wider text-slate-400 px-2 block">
+                  Switch Operational Role:
+                </span>
                 
                 <button
+                  type="button"
                   onClick={() => handleRoleChange('tourist')}
-                  className={`w-full text-left px-3 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
-                    userRole === 'tourist' ? 'bg-brand-50 text-brand-700 font-semibold' : 'hover:bg-slate-50 text-slate-700'
+                  className={`w-full text-left px-2 py-1.5 rounded text-xs flex items-center justify-between ${
+                    userRole === 'tourist' ? 'bg-brand-900 text-white font-bold' : 'text-slate-300 hover:bg-slate-800'
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <span className="flex items-center gap-1.5">
                     <User className="w-3.5 h-3.5" />
-                    <span>Tourist (Aarav)</span>
-                  </div>
-                  {userRole === 'tourist' && <CheckCircle2 className="w-3.5 h-3.5 text-brand-600" />}
+                    <span>Tourist (Aarav Sharma)</span>
+                  </span>
+                  {userRole === 'tourist' && <span className="text-[9px] bg-brand-700 px-1 rounded">Active</span>}
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => handleRoleChange('group_lead')}
-                  className={`w-full text-left px-3 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
-                    userRole === 'group_lead' ? 'bg-emerald-50 text-emerald-700 font-semibold' : 'hover:bg-slate-50 text-slate-700'
+                  className={`w-full text-left px-2 py-1.5 rounded text-xs flex items-center justify-between ${
+                    userRole === 'group_lead' ? 'bg-brand-900 text-white font-bold' : 'text-slate-300 hover:bg-slate-800'
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <span className="flex items-center gap-1.5">
                     <Users className="w-3.5 h-3.5" />
-                    <span>Group Lead (Rohan)</span>
-                  </div>
-                  {userRole === 'group_lead' && <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />}
+                    <span>Group Lead (NER-1024)</span>
+                  </span>
+                  {userRole === 'group_lead' && <span className="text-[9px] bg-brand-700 px-1 rounded">Active</span>}
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => handleRoleChange('area_officer')}
-                  className={`w-full text-left px-3 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
-                    userRole === 'area_officer' ? 'bg-rose-50 text-rose-700 font-semibold' : 'hover:bg-slate-50 text-slate-700'
+                  className={`w-full text-left px-2 py-1.5 rounded text-xs flex items-center justify-between ${
+                    userRole === 'area_officer' ? 'bg-brand-900 text-white font-bold' : 'text-slate-300 hover:bg-slate-800'
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <span className="flex items-center gap-1.5">
                     <Shield className="w-3.5 h-3.5" />
-                    <span>Area Officer (Shillong)</span>
-                  </div>
-                  {userRole === 'area_officer' && <CheckCircle2 className="w-3.5 h-3.5 text-rose-600" />}
+                    <span>Area Police (Shillong)</span>
+                  </span>
+                  {userRole === 'area_officer' && <span className="text-[9px] bg-brand-700 px-1 rounded">Active</span>}
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => handleRoleChange('central_admin')}
-                  className={`w-full text-left px-3 py-1.5 rounded-lg flex items-center justify-between transition-colors cursor-pointer ${
-                    userRole === 'central_admin' ? 'bg-slate-100 text-slate-900 font-bold' : 'hover:bg-slate-50 text-slate-700'
+                  className={`w-full text-left px-2 py-1.5 rounded text-xs flex items-center justify-between ${
+                    userRole === 'central_admin' ? 'bg-brand-900 text-white font-bold' : 'text-slate-300 hover:bg-slate-800'
                   }`}
                 >
-                  <div className="flex items-center gap-2">
+                  <span className="flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5" />
                     <span>Central Admin (SEOC)</span>
-                  </div>
-                  {userRole === 'central_admin' && <CheckCircle2 className="w-3.5 h-3.5 text-slate-900" />}
+                  </span>
+                  {userRole === 'central_admin' && <span className="text-[9px] bg-brand-700 px-1 rounded">Active</span>}
                 </button>
               </div>
 
-              <div className="pt-1 border-t border-slate-100">
-                <Link
-                  to="/login"
-                  onClick={() => setShowProfileMenu(false)}
-                  className="flex items-center gap-2 px-3 py-2 text-slate-600 hover:bg-slate-50 rounded-lg"
+              <div className="pt-1.5 mt-1.5 border-t border-slate-800">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowProfileMenu(false);
+                    navigate('/login');
+                  }}
+                  className="w-full text-left px-2 py-1.5 rounded text-xs text-rose-400 hover:bg-rose-950/50 flex items-center gap-1.5"
                 >
-                  <LogOut className="w-4 h-4 text-slate-400" />
-                  <span>Switch User / Login Screen</span>
-                </Link>
+                  <LogOut className="w-3.5 h-3.5" />
+                  <span>Sign Out / Return to Portal</span>
+                </button>
               </div>
             </div>
           )}

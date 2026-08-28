@@ -1,66 +1,102 @@
 import React from 'react';
-import { NavLink, Link } from 'react-router-dom';
+import { NavLink } from 'react-router-dom';
 import { cn } from '../../lib/utils';
+import { useApp } from '../../context/AppContext';
 import { 
   ShieldAlert, 
   Map as MapIcon, 
   Users, 
   UserCheck, 
-  AlertOctagon, 
-  Clock, 
-  LogOut, 
-  X, 
-  Lock,
-  Building2
+  AlertTriangle, 
+  Building2, 
+  FileCheck, 
+  Radio, 
+  Home,
+  type LucideIcon
 } from 'lucide-react';
-import { useApp } from '../../context/AppContext';
 
 interface AuthoritySidebarProps {
   isOpen: boolean;
   onClose: () => void;
 }
 
-export const AuthoritySidebar: React.FC<AuthoritySidebarProps> = ({
-  isOpen,
-  onClose,
-}) => {
-  const { alerts, userRole, currentUser } = useApp();
-  const activeAlertsCount = alerts.filter(a => a.status === 'active').length;
+interface NavItem {
+  name: string;
+  href: string;
+  icon: LucideIcon;
+  badge?: string;
+  badgeColor?: string;
+  pulse?: boolean;
+}
+
+interface NavSection {
+  title: string;
+  items: NavItem[];
+}
+
+export const AuthoritySidebar: React.FC<AuthoritySidebarProps> = ({ isOpen, onClose }) => {
+  const { alerts, userRole, stats } = useApp();
+
+  const activeAlertCount = alerts.filter(a => a.status === 'active').length;
 
   const isOfficer = userRole === 'area_officer';
-  const isAdmin = userRole === 'central_admin';
 
-  const officerNavItems = [
-    { to: '/officer', icon: ShieldAlert, label: 'Area Command (Shillong)' },
-    { to: '/authority/map', icon: MapIcon, label: 'Area Tactical Map' },
-    { to: '/authority/alerts', icon: AlertOctagon, label: 'Priority Alerts', badge: activeAlertsCount > 0 ? activeAlertsCount : undefined },
-    { to: '/authority/groups', icon: Users, label: 'Nearby Groups' },
-    { to: '/authority/tourists', icon: UserCheck, label: 'Nearby Tourists' },
-    { to: '/authority/incidents', icon: Clock, label: 'Incident Timeline' },
+  const officerNavSections: NavSection[] = [
+    {
+      title: 'AREA FIELD COMMAND',
+      items: [
+        { name: 'Area Command (Shillong)', href: '/officer', icon: ShieldAlert },
+        { 
+          name: 'Incident Queue', 
+          href: '/alerts', 
+          icon: AlertTriangle, 
+          badge: activeAlertCount > 0 ? `${activeAlertCount}` : undefined,
+          badgeColor: 'bg-rose-600 text-white',
+          pulse: activeAlertCount > 0
+        },
+        { name: 'Tactical Radar Map', href: '/authority/map', icon: MapIcon },
+        { name: 'Active Tour Groups', href: '/authority/groups', icon: Users, badge: `${stats.activeGroups}` },
+        { name: 'Tracked Tourists', href: '/authority/tourists', icon: UserCheck, badge: `${stats.activeTourists}` },
+      ],
+    },
+    {
+      title: 'NAVIGATION',
+      items: [
+        { name: 'System Overview', href: '/', icon: Home },
+        { name: 'Switch Role / Sign In', href: '/login', icon: Building2 },
+      ],
+    },
   ];
 
-  const adminNavItems = [
-    { to: '/admin', icon: ShieldAlert, label: 'Central Command HQ' },
-    { to: '/authority/map', icon: MapIcon, label: 'Regional Map Grid' },
-    { to: '/admin/officers', icon: Building2, label: 'Area Officers' },
-    { to: '/authority/groups', icon: Users, label: 'Regional Groups' },
-    { to: '/authority/tourists', icon: UserCheck, label: 'Tourist Registry' },
-    { to: '/authority/alerts', icon: AlertOctagon, label: 'Priority Alerts', badge: activeAlertsCount > 0 ? activeAlertsCount : undefined },
-    { to: '/authority/incidents', icon: Clock, label: 'Incident Timeline' },
-    { to: '/admin/audit', icon: Lock, label: 'Audit Hash Chain' },
+  const adminNavSections: NavSection[] = [
+    {
+      title: 'CENTRAL SEOC COMMAND',
+      items: [
+        { name: 'Central Command', href: '/admin', icon: Radio },
+        { name: 'Regional Radar Grid', href: '/authority/map', icon: MapIcon },
+        { name: 'Area Police Officers', href: '/admin/officers', icon: Building2, badge: '5 Posts' },
+        { name: 'Group Registry', href: '/authority/groups', icon: Users, badge: `${stats.activeGroups}` },
+        { name: 'Tourist Registry', href: '/authority/tourists', icon: UserCheck, badge: `${stats.activeTourists}` },
+        { 
+          name: 'Incident Queue', 
+          href: '/alerts', 
+          icon: AlertTriangle, 
+          badge: activeAlertCount > 0 ? `${activeAlertCount}` : undefined,
+          badgeColor: 'bg-rose-600 text-white' 
+        },
+        { name: 'Tamper-Proof Audit', href: '/admin/audit', icon: FileCheck },
+      ],
+    },
+    {
+      title: 'NAVIGATION',
+      items: [
+        { name: 'System Overview', href: '/', icon: Home },
+        { name: 'Switch Role / Sign In', href: '/login', icon: Building2 },
+      ],
+    },
   ];
 
-  const defaultNavItems = [
-    { to: '/authority', icon: ShieldAlert, label: 'Command Center' },
-    { to: '/authority/map', icon: MapIcon, label: 'Live Tourist Map' },
-    { to: '/authority/groups', icon: Users, label: 'Group Monitoring' },
-    { to: '/authority/tourists', icon: UserCheck, label: 'Tourist Directory' },
-    { to: '/authority/alerts', icon: AlertOctagon, label: 'Priority Alerts', badge: activeAlertsCount > 0 ? activeAlertsCount : undefined },
-    { to: '/authority/incidents', icon: Clock, label: 'Incident Timeline' },
-    { to: '/authority/audit', icon: Lock, label: 'Audit Hash Chain' },
-  ];
-
-  const currentNavItems = isOfficer ? officerNavItems : isAdmin ? adminNavItems : defaultNavItems;
+  const sections = isOfficer ? officerNavSections : adminNavSections;
 
   return (
     <>
@@ -68,94 +104,78 @@ export const AuthoritySidebar: React.FC<AuthoritySidebarProps> = ({
       {isOpen && (
         <div
           onClick={onClose}
-          className="fixed inset-0 z-40 bg-slate-900/60 backdrop-blur-xs lg:hidden animate-in fade-in"
+          className="fixed inset-0 z-40 bg-slate-950/70 lg:hidden"
         />
       )}
 
-      {/* Authority Sidebar */}
+      {/* Sidebar Panel */}
       <aside
         className={cn(
-          'fixed top-0 bottom-0 left-0 z-50 w-64 bg-slate-900 text-slate-100 flex flex-col transition-transform duration-300 ease-in-out border-r border-slate-800 shadow-xl lg:static lg:translate-x-0',
+          'fixed top-0 bottom-0 left-0 z-50 w-60 bg-slate-900 text-slate-300 border-r border-slate-800 flex flex-col transition-transform duration-200 ease-in-out lg:static lg:translate-x-0',
           isOpen ? 'translate-x-0' : '-translate-x-full'
         )}
       >
-        {/* Header / Logo */}
-        <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-          <Link to={isAdmin ? '/admin' : isOfficer ? '/officer' : '/authority'} className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-rose-600 text-white flex items-center justify-center font-bold shadow-md shadow-rose-900/30">
-              <ShieldAlert className="w-5 h-5" />
-            </div>
-            <div>
-              <span className="font-extrabold text-sm tracking-tight text-white block">
-                {isAdmin ? 'CENTRAL SEOC' : 'AREA POLICE'}
-              </span>
-              <span className="text-[10px] text-slate-400 font-mono block">
-                {isAdmin ? 'NORTH-EAST HQ GRID' : 'SHILLONG SECTOR'}
-              </span>
-            </div>
-          </Link>
-
-          <button
-            type="button"
-            onClick={onClose}
-            className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 lg:hidden cursor-pointer"
-          >
-            <X className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Dispatcher Station Info */}
-        <div className="px-4 py-3 bg-slate-850 border-b border-slate-800/80">
-          <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-xs font-bold text-slate-200 truncate">
-              {currentUser.name}
+        {/* Brand Header */}
+        <div className="h-14 px-4 flex items-center gap-2.5 border-b border-slate-800 bg-slate-950/60">
+          <div className="w-6 h-6 rounded bg-rose-700 text-white flex items-center justify-center font-black text-xs">
+            A
+          </div>
+          <div>
+            <span className="font-extrabold text-sm text-white tracking-tight">ASTRA COMMAND</span>
+            <span className="text-[9px] font-mono text-slate-400 block -mt-0.5">
+              {isOfficer ? 'SHILLONG SECTOR POST' : 'SEOC REGIONAL HQ'}
             </span>
           </div>
-          <p className="text-[10px] text-slate-400 mt-0.5 font-mono">
-            {currentUser.badgeNumber || '#NER-POL-772'} • {currentUser.assignedArea || 'Shillong Sector'}
-          </p>
         </div>
 
-        {/* Navigation Items */}
-        <nav className="flex-1 p-3 space-y-1 overflow-y-auto">
-          {currentNavItems.map((item) => (
-            <NavLink
-              key={item.to}
-              to={item.to}
-              end={item.to === '/authority' || item.to === '/officer' || item.to === '/admin'}
-              onClick={onClose}
-              className={({ isActive }) =>
-                cn(
-                  'flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-bold transition-all',
-                  isActive
-                    ? 'bg-rose-600 text-white shadow-xs'
-                    : 'text-slate-300 hover:bg-slate-800 hover:text-white'
-                )
-              }
-            >
-              <div className="flex items-center gap-2.5">
-                <item.icon className="w-4 h-4" />
-                <span>{item.label}</span>
-              </div>
-              {item.badge !== undefined && (
-                <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-rose-500 text-white animate-pulse">
-                  {item.badge}
-                </span>
-              )}
-            </NavLink>
+        {/* Navigation Sections */}
+        <div className="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
+          {sections.map((section, idx) => (
+            <div key={idx} className="space-y-1">
+              <span className="px-2 text-[9px] font-mono font-bold uppercase tracking-wider text-slate-500 block">
+                {section.title}
+              </span>
+              <nav className="space-y-0.5">
+                {section.items.map((item) => (
+                  <NavLink
+                    key={item.href}
+                    to={item.href}
+                    onClick={onClose}
+                    className={({ isActive }) =>
+                      cn(
+                        'flex items-center justify-between px-2.5 py-1.5 rounded text-xs font-semibold transition-colors',
+                        isActive
+                          ? 'bg-slate-800 text-white font-bold border-l-2 border-rose-500 pl-2'
+                          : 'text-slate-400 hover:text-slate-200 hover:bg-slate-800/60'
+                      )
+                    }
+                  >
+                    <div className="flex items-center gap-2 truncate">
+                      <item.icon className="w-4 h-4 text-slate-400 shrink-0" />
+                      <span className="truncate">{item.name}</span>
+                    </div>
+                    {item.badge && (
+                      <span
+                        className={cn(
+                          'font-mono text-[9px] font-bold px-1.5 py-0.2 rounded shrink-0',
+                          item.badgeColor || 'bg-slate-800 text-slate-300 border border-slate-700',
+                          item.pulse && 'animate-pulse'
+                        )}
+                      >
+                        {item.badge}
+                      </span>
+                    )}
+                  </NavLink>
+                ))}
+              </nav>
+            </div>
           ))}
-        </nav>
+        </div>
 
-        {/* Switch to Tourist Mode Button */}
-        <div className="p-3 border-t border-slate-800 space-y-2">
-          <Link
-            to="/login"
-            className="w-full py-2 px-3 rounded-xl hover:bg-slate-800 text-slate-400 hover:text-rose-400 text-xs font-semibold flex items-center gap-2 transition-colors"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Switch Role / Sign Out</span>
-          </Link>
+        {/* Footer State Strip */}
+        <div className="p-3 border-t border-slate-800 bg-slate-950/40 text-[10px] text-slate-400 font-mono flex items-center justify-between">
+          <span>Incident Relay: Active</span>
+          <span className="text-emerald-400 font-bold">● Connected</span>
         </div>
       </aside>
     </>

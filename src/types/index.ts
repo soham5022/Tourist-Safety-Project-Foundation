@@ -18,7 +18,9 @@ export type AlertType =
   | 'restricted_zone_entered'
   | 'zone_exited'
   | 'panic_offline'
-  | 'group_emergency';
+  | 'group_emergency'
+  | 'group_connectivity_loss'
+  | 'group_connectivity_sos';
 
 export type AlertStatus = 'active' | 'investigating' | 'resolved';
 
@@ -32,6 +34,38 @@ export type NetworkStatus = 'online' | 'offline' | 'syncing' | 'synced';
 
 export type UserRole = 'tourist' | 'group_lead' | 'area_officer' | 'central_admin' | 'authority';
 
+export type GroupRole = 'GROUP_LEAD' | 'MEMBER';
+
+export type LocationSource = 'GPS' | 'SIMULATED';
+
+export type ServiceCategory = 
+  | 'all'
+  | 'police' 
+  | 'hospital' 
+  | 'fire_station' 
+  | 'railway_station' 
+  | 'medical_center' 
+  | 'tourist_help' 
+  | 'pharmacy' 
+  | 'hotel' 
+  | 'atm' 
+  | 'fuel';
+
+export interface NearbyService {
+  id: string;
+  name: string;
+  category: ServiceCategory;
+  categoryLabel: string;
+  icon: string;
+  latitude: number;
+  longitude: number;
+  phone: string;
+  address: string;
+  availability: string;
+  isSynthetic: boolean;
+  distanceMeters?: number;
+}
+
 export type OfflineEventType = 
   | 'LOCATION_UPDATE' 
   | 'STATUS_UPDATE' 
@@ -39,7 +73,9 @@ export type OfflineEventType =
   | 'GROUP_SEPARATION' 
   | 'PANIC_ALERT' 
   | 'SAFETY_SCORE_CHANGE'
-  | 'GROUP_EMERGENCY';
+  | 'GROUP_EMERGENCY'
+  | 'GROUP_CONNECTIVITY_LOSS'
+  | 'GROUP_CONNECTIVITY_SOS';
 
 export interface Location {
   latitude: number;
@@ -48,6 +84,20 @@ export interface Location {
   placeName?: string;
   altitude?: number;
   accuracyMeters?: number;
+  source?: LocationSource;
+}
+
+export interface LocationRecord {
+  eventId: string;
+  touristId: string;
+  groupId: string;
+  role: GroupRole;
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  timestamp: string;
+  source: LocationSource;
+  networkStatus: 'ONLINE' | 'OFFLINE';
 }
 
 export interface EmergencyContact {
@@ -63,9 +113,13 @@ export interface Tourist {
   emergencyContact: EmergencyContact;
   tripId: string;
   tripName?: string;
+  role?: GroupRole;
+  deviceSessionId?: string;
   status: SafetyStatus;
   safetyScore: number;
   lastKnownLocation: Location;
+  lastSynchronizedLocation?: Location;
+  lastSyncTimestamp?: string;
   currentZoneName?: string;
   avatarUrl?: string;
   phone?: string;
@@ -81,6 +135,45 @@ export interface Tourist {
   statusNotes?: string;
   isSeparated?: boolean;
   networkStatus?: 'online' | 'offline';
+  locationHistory?: LocationRecord[];
+}
+
+export interface ResponseCenter {
+  id: string;
+  name: string;
+  type: 'Tourist Help Desk' | 'Police Station' | 'Emergency Response Center' | 'Medical Center';
+  latitude: number;
+  longitude: number;
+  area: string;
+  availability: string;
+  phone: string;
+  distanceMeters?: number;
+}
+
+export type ConnectivityIncidentStatus = 
+  | 'MONITORING' 
+  | 'PARTIALLY_RESTORED' 
+  | 'RESOLVED' 
+  | 'ESCALATED_SOS';
+
+export interface ConnectivityIncident {
+  incidentId: string;
+  groupId: string;
+  leadId: string;
+  leadName: string;
+  memberIds: string[];
+  detectedAt: string;
+  memberCount: number;
+  offlineMemberCount: number;
+  lastKnownLeadLocation: Location;
+  lastKnownMemberLocations: Record<string, Location>;
+  recoveryDeadline: string;
+  remainingSeconds: number;
+  status: ConnectivityIncidentStatus;
+  nearestResponseCenter?: ResponseCenter;
+  reconnectedMemberId?: string;
+  resolvedAt?: string;
+  sosTriggeredAt?: string;
 }
 
 export interface ItineraryItem {
@@ -131,6 +224,7 @@ export interface Group {
   beaconStatus?: 'active' | 'offline_mesh' | 'inactive';
   groupCenter?: GroupCenter;
   lastUpdateText?: string;
+  connectivityStatus?: 'ONLINE' | 'PARTIAL' | 'TOTAL_LOSS' | 'SOS_ESCALATED';
 }
 
 export interface Alert {
@@ -160,6 +254,8 @@ export interface Alert {
   syncedAt?: string;
   assignedArea?: string;
   assignedOfficerName?: string;
+  nearestResponseCenter?: ResponseCenter;
+  connectivityDetails?: Record<string, any>;
 }
 
 export interface IncidentTimelineItem {
