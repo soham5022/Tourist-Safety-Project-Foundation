@@ -18,6 +18,7 @@ import { EmergencyPage } from './pages/EmergencyPage';
 
 // Multi-Role Pages
 import { GroupLeadDashboardPage } from './pages/grouplead/GroupLeadDashboardPage';
+import { GroupLeadDigitalIdsPage } from './pages/grouplead/GroupLeadDigitalIdsPage';
 import { OfficerDashboardPage } from './pages/officer/OfficerDashboardPage';
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage';
 import { AdminOfficersPage } from './pages/admin/AdminOfficersPage';
@@ -87,6 +88,8 @@ export const App: React.FC = () => {
             <Route path="/login" element={<LoginPage />} />
             <Route path="/tourist" element={<TouristDashboardPage />} />
             <Route path="/group-lead" element={<GroupLeadDashboardPage />} />
+            <Route path="/group-lead/ids" element={<GroupLeadDigitalIdsPage />} />
+            <Route path="/group/ids" element={<GroupLeadDigitalIdsPage />} />
             <Route path="/dashboard" element={<Navigate to="/authority" replace />} />
             <Route path="/id" element={<DigitalIdPage />} />
             <Route path="/group" element={<GroupTripPage />} />

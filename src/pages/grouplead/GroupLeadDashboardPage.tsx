@@ -10,7 +10,10 @@ import {
   AlertCircle,
   Clock,
   Radio,
-  History
+  History,
+  QrCode,
+  Search,
+  Copy
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import type { Tourist, NearbyService } from '../../types';
@@ -30,20 +33,36 @@ export const GroupLeadDashboardPage: React.FC = () => {
   const [selectedMemberId, setSelectedMemberId] = useState<string>('T-001');
   const [showEmergencyDialog, setShowEmergencyDialog] = useState(false);
   const [showHistoryModal, setShowHistoryModal] = useState(false);
+  const [showDigitalIdModal, setShowDigitalIdModal] = useState<Tourist | null>(null);
   const [historyTargetTourist, setHistoryTargetTourist] = useState<Tourist | null>(null);
   const [focusedService, setFocusedService] = useState<NearbyService | null>(null);
   const [emergencyReason, setEmergencyReason] = useState('');
+  const [idSearchTerm, setIdSearchTerm] = useState('');
+  const [copied, setCopied] = useState(false);
   const navigate = useNavigate();
 
-  const separatedMembers = groupMembers.filter(m => (m.distanceFromCenterMeters || 0) > 500 || m.isSeparated);
-  const onlineCount = groupMembers.filter(m => m.networkStatus !== 'offline').length;
-  const offlineCount = groupMembers.length - onlineCount;
+  // Group restriction: only members belonging to this group
+  const authorizedMembers = groupMembers.filter(m => m.tripId === currentGroup.id || currentGroup.memberIds.includes(m.id));
 
-  const leadMember = groupMembers.find(m => m.id === currentGroup.leaderId || m.role === 'GROUP_LEAD') || groupMembers[0];
+  const separatedMembers = authorizedMembers.filter(m => (m.distanceFromCenterMeters || 0) > 500 || m.isSeparated);
+  const onlineCount = authorizedMembers.filter(m => m.networkStatus !== 'offline').length;
+  const offlineCount = authorizedMembers.length - onlineCount;
+
+  const leadMember = authorizedMembers.find(m => m.id === currentGroup.leaderId || m.role === 'GROUP_LEAD') || authorizedMembers[0];
   const leadLocation = leadMember.lastSynchronizedLocation || leadMember.lastKnownLocation;
 
-  const selectedMember = groupMembers.find(m => m.id === selectedMemberId) || leadMember;
+  const selectedMember = authorizedMembers.find(m => m.id === selectedMemberId) || leadMember;
   const memberLoc = selectedMember.lastSynchronizedLocation || selectedMember.lastKnownLocation;
+
+  const filteredForIdSection = authorizedMembers.filter(m => 
+    m.name.toLowerCase().includes(idSearchTerm.toLowerCase()) ||
+    m.id.toLowerCase().includes(idSearchTerm.toLowerCase())
+  );
+
+  const activeIdsCount = authorizedMembers.filter(m => {
+    const validUntilDate = m.validUntil ? new Date(m.validUntil) : new Date('2026-08-30');
+    return validUntilDate >= new Date('2026-08-26');
+  }).length;
 
   const handleTriggerGroupEmergency = () => {
     triggerGroupEmergency(emergencyReason || 'Group Leader declared emergency for entire traveling batch due to trail conditions.');
@@ -54,6 +73,18 @@ export const GroupLeadDashboardPage: React.FC = () => {
   const handleOpenHistory = (t: Tourist) => {
     setHistoryTargetTourist(t);
     setShowHistoryModal(true);
+  };
+
+  const handleOpenDigitalId = (t: Tourist) => {
+    setShowDigitalIdModal(t);
+  };
+
+  const handleCopyHash = (hash?: string) => {
+    if (hash) {
+      navigator.clipboard.writeText(hash);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    }
   };
 
   const formatTimer = (seconds: number) => {
@@ -75,7 +106,7 @@ export const GroupLeadDashboardPage: React.FC = () => {
             <span className="text-xs text-slate-600 font-medium">{currentTrip.name}</span>
           </div>
           <p className="text-xs text-slate-500">
-            Group Lead: <strong>{leadMember.name}</strong> • Destination: <strong>{currentGroup.destination}</strong> • Mesh Status: <strong className={offlineCount > 0 ? 'text-amber-700' : 'text-emerald-700'}>{onlineCount}/{groupMembers.length} Online</strong>
+            Group Lead: <strong>{leadMember.name}</strong> • Destination: <strong>{currentGroup.destination}</strong> • Mesh Status: <strong className={offlineCount > 0 ? 'text-amber-700' : 'text-emerald-700'}>{onlineCount}/{authorizedMembers.length} Online</strong>
           </p>
         </div>
 
@@ -164,7 +195,7 @@ export const GroupLeadDashboardPage: React.FC = () => {
         {/* Large Group Map */}
         <div className="bg-white border border-slate-300 rounded overflow-hidden shadow-xs">
           <SafetyMap
-            tourists={groupMembers}
+            tourists={authorizedMembers}
             selectedTouristId={selectedMemberId}
             onSelectTourist={setSelectedMemberId}
             focusService={focusedService}
@@ -177,7 +208,7 @@ export const GroupLeadDashboardPage: React.FC = () => {
           <div className="flex items-center justify-between border-b border-slate-200 pb-2.5">
             <div className="flex items-center gap-2">
               <Users className="w-4 h-4 text-slate-700" />
-              <h3 className="font-bold text-sm text-slate-900">GROUP MEMBERS ROSTER ({groupMembers.length} TRAVELERS)</h3>
+              <h3 className="font-bold text-sm text-slate-900">GROUP MEMBERS ROSTER ({authorizedMembers.length} TRAVELERS)</h3>
             </div>
             <span className="text-xs text-slate-500 font-mono">
               Group Centroid Threshold: 500m Safe Radius
@@ -194,11 +225,11 @@ export const GroupLeadDashboardPage: React.FC = () => {
                   <th className="py-2 px-3">Coordinates (Lat, Lon)</th>
                   <th className="py-2 px-3">From Center</th>
                   <th className="py-2 px-3">Safety Score</th>
-                  <th className="py-2 px-3 text-right">Telemetry & History</th>
+                  <th className="py-2 px-3 text-right">Actions & ID</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {groupMembers.map((member) => {
+                {authorizedMembers.map((member) => {
                   const isLead = member.role === 'GROUP_LEAD' || member.isLeader;
                   const isOnline = member.networkStatus !== 'offline';
                   const isSeparated = (member.distanceFromCenterMeters || 0) > 500 || member.isSeparated;
@@ -253,18 +284,102 @@ export const GroupLeadDashboardPage: React.FC = () => {
                         </span>
                       </td>
 
-                      <td className="py-2.5 px-3 text-right">
+                      <td className="py-2.5 px-3 text-right space-x-1.5">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            handleOpenDigitalId(member);
+                          }}
+                          className="px-2 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        >
+                          <QrCode className="w-3 h-3" />
+                          <span>View ID</span>
+                        </button>
+
                         <button
                           type="button"
                           onClick={(e) => {
                             e.stopPropagation();
                             handleOpenHistory(member);
                           }}
-                          className="px-2.5 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
+                          className="px-2 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 rounded text-[11px] font-semibold inline-flex items-center gap-1 cursor-pointer"
                         >
                           <History className="w-3 h-3 text-slate-500" />
                           <span>History</span>
                         </button>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        {/* GROUP DIGITAL IDs SECTION (Requirement 1, 5, 13) */}
+        <div className="bg-white border border-slate-300 rounded p-4 space-y-3 shadow-xs">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-200 pb-2.5">
+            <div className="flex items-center gap-2">
+              <QrCode className="w-4 h-4 text-slate-700" />
+              <div>
+                <h3 className="font-bold text-sm text-slate-900">GROUP DIGITAL IDs</h3>
+                <p className="text-[11px] text-slate-500 font-mono">
+                  Group {currentGroup.id} • {authorizedMembers.length} Registered Members • {activeIdsCount}/{authorizedMembers.length} Active IDs
+                </p>
+              </div>
+            </div>
+
+            <div className="relative max-w-xs w-full">
+              <input
+                type="text"
+                value={idSearchTerm}
+                onChange={(e) => setIdSearchTerm(e.target.value)}
+                placeholder="Search group members..."
+                className="w-full pl-7 pr-3 py-1 bg-slate-50 border border-slate-300 rounded text-xs text-slate-900 placeholder-slate-400 focus:outline-none focus:border-brand-600"
+              />
+              <Search className="w-3 h-3 text-slate-400 absolute left-2 top-2" />
+            </div>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr className="border-b border-slate-200 bg-slate-50 text-[10px] font-mono uppercase font-bold text-slate-600">
+                  <th className="py-2 px-3">Member</th>
+                  <th className="py-2 px-3">Role</th>
+                  <th className="py-2 px-3">Tourist ID</th>
+                  <th className="py-2 px-3">Digital ID</th>
+                  <th className="py-2 px-3 text-right">Status</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {filteredForIdSection.map((m) => {
+                  const isLead = m.role === 'GROUP_LEAD' || m.isLeader;
+                  return (
+                    <tr key={m.id} className="hover:bg-slate-50 transition-colors">
+                      <td className="py-2 px-3 font-bold text-slate-900">
+                        {m.name}
+                      </td>
+                      <td className="py-2 px-3 font-mono text-[10px]">
+                        {isLead ? 'Lead' : 'Member'}
+                      </td>
+                      <td className="py-2 px-3 font-mono font-bold text-brand-700">
+                        {m.id}
+                      </td>
+                      <td className="py-2 px-3">
+                        <button
+                          type="button"
+                          onClick={() => handleOpenDigitalId(m)}
+                          className="text-xs text-brand-700 hover:text-brand-900 font-bold underline cursor-pointer"
+                        >
+                          View ID
+                        </button>
+                      </td>
+                      <td className="py-2 px-3 text-right">
+                        <span className="text-[10px] font-mono font-bold uppercase px-1.5 py-0.2 rounded bg-emerald-100 text-emerald-800 border border-emerald-200">
+                          Active
+                        </span>
                       </td>
                     </tr>
                   );
@@ -285,6 +400,122 @@ export const GroupLeadDashboardPage: React.FC = () => {
           }}
         />
       </div>
+
+      {/* Digital ID Modal (Requirements 2 & 3) */}
+      {showDigitalIdModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/70 animate-in fade-in">
+          <div className="bg-white border border-slate-300 rounded-lg max-w-md w-full shadow-2xl overflow-hidden space-y-0 text-xs">
+            {/* Header */}
+            <div className="bg-slate-900 text-white p-4 flex items-center justify-between border-b border-slate-800">
+              <div className="flex items-center gap-2">
+                <div className="w-7 h-7 rounded bg-brand-700 flex items-center justify-center font-bold text-white text-xs">
+                  A
+                </div>
+                <div>
+                  <h3 className="font-bold text-sm text-white">ASTRA</h3>
+                  <p className="text-[10px] text-slate-400 font-mono">DIGITAL TOURIST ID</p>
+                </div>
+              </div>
+              <span className="text-[9px] font-mono font-bold px-2 py-0.5 rounded bg-emerald-950 text-emerald-300 border border-emerald-800">
+                ACTIVE
+              </span>
+            </div>
+
+            {/* Details */}
+            <div className="p-4 space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">Tourist Name</span>
+                  <span className="text-sm font-bold text-slate-900 block">{showDigitalIdModal.name}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">Tourist ID</span>
+                  <span className="text-sm font-mono font-bold text-brand-700 block">{showDigitalIdModal.id}</span>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-200">
+                <div>
+                  <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">Group ID</span>
+                  <span className="text-xs font-bold text-slate-800 block">{currentGroup.id}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">Role</span>
+                  <span className="text-xs font-semibold text-slate-800 block">
+                    {showDigitalIdModal.role === 'GROUP_LEAD' || showDigitalIdModal.isLeader ? 'Group Lead' : 'Member'}
+                  </span>
+                </div>
+              </div>
+
+              <div className="pt-1.5 border-t border-slate-200">
+                <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">Trip</span>
+                <span className="text-xs font-medium text-slate-800 block">{currentTrip.name}</span>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 pt-1.5 border-t border-slate-200">
+                <div>
+                  <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">Valid From</span>
+                  <span className="text-xs font-mono text-slate-800 block">{currentTrip.startDate || '26/08/2026'}</span>
+                </div>
+                <div>
+                  <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">Valid Until</span>
+                  <span className="text-xs font-mono text-slate-800 block">{showDigitalIdModal.validUntil || currentTrip.endDate || '30/08/2026'}</span>
+                </div>
+              </div>
+
+              <div className="pt-1.5 border-t border-slate-200">
+                <span className="text-[10px] font-mono font-bold uppercase text-slate-500 block">Emergency Contact</span>
+                <span className="text-xs font-mono font-bold text-slate-800 block">
+                  {typeof showDigitalIdModal.emergencyContact === 'string'
+                    ? showDigitalIdModal.emergencyContact
+                    : showDigitalIdModal.emergencyContact
+                    ? `${showDigitalIdModal.emergencyContact.name} (${showDigitalIdModal.emergencyContact.phone})`
+                    : '+91 98111 22334'}
+                </span>
+              </div>
+
+              <div className="pt-1.5 border-t border-slate-200 flex items-center justify-between text-[11px] text-slate-600">
+                <span>Location Status: <strong>{showDigitalIdModal.networkStatus !== 'offline' ? 'ONLINE' : 'OFFLINE'}</strong></span>
+                <span className="font-mono text-[10px]">Updated: 10 seconds ago</span>
+              </div>
+
+              {/* QR & Hash */}
+              <div className="pt-2 border-t border-slate-200 flex items-center gap-2.5">
+                <div className="w-16 h-16 bg-white border border-slate-300 rounded p-1 flex items-center justify-center shrink-0">
+                  <QrCode className="w-full h-full text-slate-900" />
+                </div>
+                <div className="space-y-0.5 overflow-hidden">
+                  <div className="flex items-center justify-between">
+                    <span className="text-[9px] font-mono text-slate-500">DID Hash</span>
+                    <button
+                      type="button"
+                      onClick={() => handleCopyHash(showDigitalIdModal.digitalIdHash)}
+                      className="text-[9px] text-brand-700 font-bold flex items-center gap-0.5"
+                    >
+                      <Copy className="w-2.5 h-2.5" />
+                      <span>{copied ? 'Copied' : 'Copy'}</span>
+                    </button>
+                  </div>
+                  <div className="p-1 bg-slate-50 border border-slate-200 rounded font-mono text-[9px] text-slate-600 truncate">
+                    {showDigitalIdModal.digitalIdHash || '0x4f8e21a7bc9033d4e82b7c61f09823ae567b1290'}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Footer */}
+            <div className="bg-slate-50 p-2.5 border-t border-slate-200 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setShowDigitalIdModal(null)}
+                className="px-3.5 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded text-xs font-semibold cursor-pointer"
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Location History Modal */}
       {showHistoryModal && historyTargetTourist && (
@@ -377,7 +608,7 @@ export const GroupLeadDashboardPage: React.FC = () => {
             </div>
 
             <p className="text-xs text-slate-700 leading-relaxed">
-              This will declare a group-wide emergency for <strong>Group {currentGroup.id}</strong> ({groupMembers.length} travelers) and dispatch current location telemetry to <strong>Inspector Ananya Singh</strong> (Shillong Sector).
+              This will declare a group-wide emergency for <strong>Group {currentGroup.id}</strong> ({authorizedMembers.length} travelers) and dispatch current location telemetry to <strong>Inspector Ananya Singh</strong> (Shillong Sector).
             </p>
 
             <div className="space-y-1">

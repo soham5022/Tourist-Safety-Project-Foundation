@@ -65,6 +65,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ isOpen, onClose }) => {
   const groupLeadNavItems: NavItem[] = [
     { name: 'Group Control', href: '/group-lead', icon: Compass },
     { name: 'Group Map & Roster', href: '/group', icon: Users, badge: currentGroup.id },
+    { name: 'Digital IDs', href: '/group-lead/ids', icon: QrCode, badge: '5 IDs' },
     { name: 'Trip Details', href: '/trip', icon: FileText },
     { 
       name: 'Group Alerts', 
