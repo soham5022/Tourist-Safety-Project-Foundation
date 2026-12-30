@@ -26,7 +26,7 @@ class OfflineQueueService {
     try {
       const stored = localStorage.getItem(STORAGE_KEY);
       if (stored) {
-        this.queue = JSON.parse(stored);
+        this.queue = (JSON.parse(stored) as OfflineEvent[]).map(row => row.status === 'syncing' ? { ...row, status: 'pending' } : row);
       } else {
         this.queue = [];
       }
@@ -56,7 +56,7 @@ class OfflineQueueService {
     payload: Record<string, any>,
     touristName?: string
   ): OfflineEvent {
-    const id = `EVT-${Date.now().toString().slice(-6)}-${Math.floor(100 + Math.random() * 900)}`;
+    const id = 'EVT-' + crypto.randomUUID();
     const event: OfflineEvent = {
       id,
       type,

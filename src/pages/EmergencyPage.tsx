@@ -43,7 +43,7 @@ export const EmergencyPage: React.FC = () => {
   return (
     <div className="space-y-4 max-w-4xl mx-auto pb-8">
       <PageHeader
-        title="Emergency Assistance & SOS Dispatch"
+        title="SOS simulation · no emergency dispatch"
         subtitle={`Instant incident trigger for ${currentTourist.name} (ID #${currentTourist.id}) • Group: ${currentGroup.id}`}
         breadcrumbs={[
           { label: 'Home', href: '/' },
@@ -61,15 +61,15 @@ export const EmergencyPage: React.FC = () => {
       }`}>
         <div className="max-w-lg mx-auto space-y-1.5">
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-rose-700 block">
-            {isOffline ? 'OFFLINE EMERGENCY PROTOCOL' : 'LIVE SEOC POLICE DISPATCH'}
+            {isOffline ? 'OFFLINE EMERGENCY PROTOCOL' : 'PORTFOLIO SIMULATION'}
           </span>
           <h2 className="text-xl font-bold tracking-tight">
             {isSosActive ? 'EMERGENCY SOS IS CURRENTLY ACTIVE' : 'BROADCAST EMERGENCY DISTRESS'}
           </h2>
           <p className="text-xs text-slate-600">
             {isOffline
-              ? 'Device is disconnected from cellular network. Triggering SOS stores an encrypted record locally and relays it across Bluetooth mesh.'
-              : 'Directly transmits your 6-decimal coordinates to Inspector Ananya Singh (Shillong Post) and Regional SEOC dispatch.'}
+              ? 'Demo events wait on this device until you reconnect. No authorities are contacted.'
+              : 'The demo server can acknowledge an event ID. This does not request real assistance.'}
           </p>
         </div>
 
@@ -85,7 +85,7 @@ export const EmergencyPage: React.FC = () => {
             }`}
           >
             <ShieldAlert className="w-5 h-5" />
-            <span>{isSosActive ? 'CANCEL ACTIVE EMERGENCY SOS' : 'TRIGGER EMERGENCY SOS'}</span>
+            <span>{isSosActive ? 'CANCEL ACTIVE EMERGENCY SOS' : 'TEST DEMO SOS'}</span>
           </button>
         </div>
 

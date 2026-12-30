@@ -568,7 +568,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
     setAlerts(prev => [newAlert, ...prev]);
     setIsSosActive(true);
-    setStatusChangeNotification(`🚨 GROUP EMERGENCY DECLARED by ${currentGroup.leaderName}! Dispatched to Shillong Area Police.`);
+    setStatusChangeNotification(`🚨 GROUP EMERGENCY DECLARED by ${currentGroup.leaderName}! Local exercise only.`);
 
     setGroups(prev => prev.map(g => g.id === currentGroup.id ? { ...g, status: 'danger', safetyScore: 45 } : g));
     setTourists(prev => prev.map(t => currentGroup.memberIds.includes(t.id) ? { ...t, status: 'danger' } : t));
@@ -624,6 +624,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       return localAlert;
     }
 
+    offlineQueueService.enqueue('PANIC_ALERT', currentTourist.id, currentGroup.id, loc, {demo:true}, currentTourist.name)
+    void syncService.syncPendingEvents()
     const newAlert: Alert = {
       id: `ALT-SOS-${Date.now().toString().slice(-4)}`,
       type: 'sos',
@@ -632,7 +634,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       touristName: currentTourist.name,
       groupId: currentGroup.id,
       groupName: currentGroup.name,
-      message: customMessage || `EMERGENCY SOS TRIGGERED by ${currentTourist.name} at ${loc.latitude.toFixed(6)}, ${loc.longitude.toFixed(6)}. Dispatched to Area Police & SEOC.`,
+      message: customMessage || `EMERGENCY SOS TRIGGERED by ${currentTourist.name} at ${loc.latitude.toFixed(6)}, ${loc.longitude.toFixed(6)}. Demo only. No dispatch.`,
       timestamp: now.toISOString(),
       location: { ...loc, timestamp: now.toISOString() },
       status: 'active',

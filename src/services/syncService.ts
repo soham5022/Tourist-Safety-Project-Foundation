@@ -65,11 +65,16 @@ class SyncService {
         statusText: `Synchronizing event ${current} of ${total}: ${event.type.replace(/_/g, ' ')}...`,
       });
 
-      // Simulate network hop latency (200ms per event)
-      await new Promise((resolve) => setTimeout(resolve, 220));
-
       try {
-        // Attempt simulated transmission to Central Event Store
+        const response = await fetch('/api/event-receipts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: event.id, type: event.type, timestamp: event.timestamp }),
+          signal: AbortSignal.timeout(5000)
+        })
+        if (!response.ok) throw Error('Receipt unavailable')
+        const ack = await response.json()
+        if (ack.id !== event.id || ack.accepted !== true) throw Error('Unconfirmed event')
         offlineQueueService.markSynced(event.id);
         syncedCount++;
       } catch (err) {
@@ -82,13 +87,14 @@ class SyncService {
       total,
       current: total,
       percentage: 100,
-      statusText: `✅ ${syncedCount} of ${total} events successfully synchronized!`,
+      statusText: `${syncedCount} of ${total} demo receipts saved · ${failedCount} awaiting retry`,
     });
 
     this.isSyncing = false;
-    networkService.setStatus('synced');
+    networkService.setStatus(failedCount ? 'online' : 'synced');
 
     setTimeout(() => {
+      if (this.isSyncing || networkService.getStatus() === 'offline') return;
       this.notifyProgress(null);
       networkService.setStatus('online');
     }, 3000);
